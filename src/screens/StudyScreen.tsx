@@ -55,7 +55,6 @@ export function StudyScreen({
   const isDraft = word.meaningStatus === 'dictionary-draft';
   const locked = isDraft || readOnly;
 
-  const canLearn = currentStage === 'NEW' && !isRetry;
   const [sourceCard, setSourceCard] = useState<number | null>(null);
   const [detailHeight, setDetailHeight] = useState(0);
   const canAnswer = !locked && revealed && detailHeight > 0;
@@ -70,14 +69,14 @@ export function StudyScreen({
       if (!revealed && event.code === 'Space' && !target?.closest('button, a, [role="button"], [role="link"]')) {
         event.preventDefault();
         setRevealedCard(cardKey);
-      } else if (canAnswer && (event.key === '1' || event.key === '2' || (canLearn && event.key === '3'))) {
+      } else if (canAnswer && (event.key === '1' || event.key === '2')) {
         event.preventDefault();
-        onAnswer(event.key === '1' ? 'RELEARN' : event.key === '3' ? 'LEARNED' : 'KNOWN');
+        onAnswer(event.key === '1' ? 'RELEARN' : 'KNOWN');
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [cardKey, revealed, canAnswer, canLearn, onAnswer]);
+  }, [cardKey, revealed, canAnswer, onAnswer]);
 
   useEffect(() => {
     return () => {
@@ -113,12 +112,12 @@ export function StudyScreen({
   const context = needsContext(word) ? word.exampleZh : undefined;
   const sourceOpen = sourceCard === cardKey;
   const showMeaning = () => setRevealedCard(cardKey);
-  const caption = isRetry ? '다시 학습' : reviewTimingText(item);
-  const button = (value: StudyAnswer, text: string, next: string, key: string, primary = false) => (
+  const caption = isRetry ? '다시 학습 · ' + STAGE_LABEL[currentStage] : reviewTimingText(item);
+  const button = (value: StudyAnswer, text: string, next: string, key: string) => (
     <Pressable accessibilityRole="button" accessibilityLabel={text + ' 다음 ' + next}
       disabled={!canAnswer} accessibilityState={{ disabled: !canAnswer }} onPress={() => onAnswer(value)}
-      style={({ pressed }) => [styles.action, primary && styles.primary,
-        value === 'RELEARN' && styles.again, !canAnswer && styles.disabled, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.action, value === 'KNOWN' ? styles.primary : styles.again,
+        !canAnswer && styles.disabled, pressed && styles.pressed]}>
       <Text maxFontSizeMultiplier={1.15} numberOfLines={1} adjustsFontSizeToFit
         style={[styles.actionText, width < 355 && styles.narrow, value === 'RELEARN' && styles.red]}>{text}</Text>
       <Text maxFontSizeMultiplier={1.13} numberOfLines={1} adjustsFontSizeToFit style={styles.next}>
@@ -234,13 +233,7 @@ export function StudyScreen({
             <Text style={styles.actionText}>목록으로 돌아가기</Text>
           </Pressable> : <View style={styles.buttons}>
             {button('RELEARN', '다시 학습', '한 번 더', '1')}
-            {canLearn ? button('LEARNED', '오늘 익힘', '3일 뒤', '3', true) : (
-              <View style={styles.reviewSlot}>
-                <Text style={styles.label} maxFontSizeMultiplier={1.15}>{isRetry ? '한 번 더' : '복습'}</Text>
-                <Text style={styles.label} maxFontSizeMultiplier={1.15}>{STAGE_LABEL[currentStage]}</Text>
-              </View>
-            )}
-            {button('KNOWN', '알고 있음', knownNext, '2', !canLearn)}
+            {button('KNOWN', '알고 있음', knownNext, '2')}
           </View>}
         </View>
       </ScrollView>
@@ -295,7 +288,6 @@ const styles = StyleSheet.create({
   studyNotice: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.yellowSoft, paddingLeft: 12, borderRadius: 12 },
   studyNoticeText: { flex: 1, color: COLORS.text, fontSize: 13 },
   buttons: { width: '100%', maxWidth: 680, alignSelf: 'center', flexDirection: 'row', paddingVertical: 9, gap: 7 },
-  reviewSlot: { flex: 1, minWidth: 0, height: 58, justifyContent: 'center', alignItems: 'center', gap: 2, borderWidth: 1, borderColor: 'transparent' },
   action: { flex: 1, minWidth: 0, height: 58, justifyContent: 'center', alignItems: 'center', borderRadius: 15, gap: 2, borderWidth: 1, borderColor: COLORS.line, backgroundColor: COLORS.surface },
   back: { backgroundColor: COLORS.yellow, borderRadius: 14, marginVertical: 10, height: 52, alignItems: 'center', justifyContent: 'center' },
   actionText: { color: COLORS.ink, fontWeight: '800', fontSize: 16 },

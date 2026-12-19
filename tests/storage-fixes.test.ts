@@ -127,6 +127,41 @@ test('nested backup metadata cannot request removal of legacy data', async t => 
   assert.ok(store.records.has(legacy));
 });
 
+test('a 0.3.0 JSON backup keeps its three-day review and resumes at the next unanswered card', async t => {
+  webStore(t);
+  // Capture the original file format independently of the current exporter.
+  const backup = {
+    app: 'HSK Plus Ultra', formatVersion: 1, exportedAt: '2026-11-05T01:01:00.000Z',
+    data: {
+      schemaVersion: 2, dailyTarget: 10,
+      progress: {
+        [first]: {
+          stage: 'DAY_3', nextReviewAt: '2026-11-08T01:00:00.000Z',
+          lastReviewedAt: '2026-11-05T01:00:00.000Z', seenCount: 1, knownCount: 1, relearnCount: 0,
+        },
+      },
+      session: {
+        level: 1, originalIds: [first, second], remainingIds: [second], answeredIds: [first], retryIds: [],
+        result: { total: 1, known: 1, relearn: 0, longTermAdded: 0 },
+      },
+    },
+  };
+  await replaceAppData(parseBackup(JSON.stringify(backup)));
+  const restored = await loadAppData();
+  assert.deepEqual(restored, backup.data);
+  const done = answerStudy(restored, 'KNOWN', new Date('2026-11-05T01:02:00Z'));
+  assert.deepEqual(done.result, { total: 2, known: 2, relearn: 0, longTermAdded: 1 });
+  assert.equal(done.data.session, null);
+  assert.equal(done.data.progress[second]?.stage, 'LONG_TERM');
+  await saveAppData(done.data);
+  const saved = await loadAppData();
+  assert.deepEqual(saved.progress[first], backup.data.progress[first]);
+  const due = new Date(backup.data.progress[first].nextReviewAt);
+  const words = VOCABULARY.filter(w => w.id === first || w.id === second);
+  assert.equal(buildStudyQueue(words, saved.progress, 10, new Date(due.getTime() - 1)).reviewCount, 0);
+  assert.deepEqual(buildStudyQueue(words, saved.progress, 10, due).words.map(w => w.id), [first]);
+});
+
 test('switching levels and backing up preserve outstanding retries and promote a remaining session', () => {
   const retrying = answerStudy(beginStudy(emptyData(), 1, [first, second]), 'RELEARN', now).data;
   const other = beginStudy(retrying, 2, [left]);
@@ -135,21 +170,23 @@ test('switching levels and backing up preserve outstanding retries and promote a
   assert.deepEqual(selectStudyLevel(copy, 1).session, retrying.session);
   assert.deepEqual(endStudySession(copy, 2), retrying);
   assert.deepEqual(endStudySession(copy, 1).session, other.session);
-  const done = answerStudy(copy, 'LEARNED', now);
-  assert.deepEqual(done.result, { total: 1, known: 1, relearn: 0, longTermAdded: 0 });
+  const done = answerStudy(copy, 'KNOWN', now);
+  assert.deepEqual(done.result, { total: 1, known: 1, relearn: 0, longTermAdded: 1 });
   assert.deepEqual(done.data.session, retrying.session);
   assert.equal(done.data.pausedSessions, undefined);
-  assert.equal(done.data.progress[left]?.nextReviewAt, '2026-11-08T01:00:00.000Z');
+  assert.equal(done.data.progress[left]?.nextReviewAt, null);
   const retry = answerStudy(done.data, 'KNOWN', now);
-  assert.throws(() => answerStudy(retry.data, 'LEARNED', now));
-  assert.equal(answerStudy(retry.data, 'KNOWN', now).data.session, null);
+  assert.deepEqual(retry.data.session?.remainingIds, [first]);
+  const complete = answerStudy(retry.data, 'KNOWN', now);
+  assert.equal(complete.data.session, null);
+  assert.equal(complete.data.progress[first]?.nextReviewAt, '2026-11-08T01:00:00.000Z');
 });
 
 test('backup validation rejects impossible dates, counts, retries and duplicate or mismatched levels', () => {
   const retrying = answerStudy(beginStudy(emptyData(), 1, [first, second]), 'RELEARN', now).data;
-  const valid = answerStudy(retrying, 'LEARNED', now).data;
+  const valid = answerStudy(retrying, 'KNOWN', now).data;
   const corruptions: ((data: AppData) => void)[] = [
-    d => { d.session!.result.longTermAdded = 1; },
+    d => { d.session!.result.longTermAdded = 2; },
     d => { d.session!.result.relearn = 500; },
     d => { d.progress[first] = applyAnswer(undefined, 'KNOWN', now); },
     d => { d.progress[first]!.lastReviewedAt = '2026-02-30T00:00:00Z'; },

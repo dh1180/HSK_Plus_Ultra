@@ -8,7 +8,7 @@ export type ReviewStage =
   | 'DAY_21'
   | 'LONG_TERM';
 
-export type StudyAnswer = 'KNOWN' | 'LEARNED' | 'RELEARN';
+export type StudyAnswer = 'KNOWN' | 'RELEARN';
 
 export interface VocabularyWord {
   id: string;

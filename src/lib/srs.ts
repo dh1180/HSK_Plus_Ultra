@@ -33,10 +33,7 @@ function nextForStage(stage: ReviewStage, now: Date): string | null {
 }
 
 export function transitionStage(stage: ReviewStage, answer: StudyAnswer): ReviewStage {
-  // A first successful recall still needs a delayed check. Only explicitly
-  // familiar words can skip the review schedule.
-  if (answer === 'LEARNED' && stage === 'NEW') return 'DAY_3';
-  if (answer !== 'RELEARN') {
+  if (answer === 'KNOWN') {
     switch (stage) {
       case 'NEW':
         return 'LONG_TERM';
@@ -81,7 +78,7 @@ export function applyAnswer(
     nextReviewAt: nextForStage(stage, now),
     lastReviewedAt: now.toISOString(),
     seenCount: (previous?.seenCount ?? 0) + 1,
-    knownCount: (previous?.knownCount ?? 0) + (answer === 'RELEARN' ? 0 : 1),
+    knownCount: (previous?.knownCount ?? 0) + (answer === 'KNOWN' ? 1 : 0),
     relearnCount: (previous?.relearnCount ?? 0) + (answer === 'RELEARN' ? 1 : 0),
   };
 }

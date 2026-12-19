@@ -2,7 +2,7 @@
   "expo": {
     "name": "HSK Plus Ultra",
     "slug": "hsk-plus-ultra",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FBFAF6",
@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "com.dh1180.hskplusultra",
-      "versionCode": 9,
+      "versionCode": 10,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#FFF2B1"

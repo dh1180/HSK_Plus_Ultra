@@ -131,8 +131,8 @@ export function answerStudy(data: AppData, answer: StudyAnswer, now = new Date()
   const id = s.remainingIds[0]!;
   const previous = data.progress[id];
   const retry = s.retryIds.includes(id);
-  if (answer === 'LEARNED' && (retry || (previous && previous.stage !== 'NEW'))) {
-    throw new Error('새 단어에서만 오늘 익힘을 선택할 수 있습니다.');
+  if (answer !== 'KNOWN' && answer !== 'RELEARN') {
+    throw new Error('지원하지 않는 학습 응답입니다.');
   }
   const item = retry && previous ? recordSessionRetryAnswer(previous, answer, now) : applyAnswer(previous, answer, now);
   const remainingIds = s.remainingIds.slice(1);
@@ -142,7 +142,7 @@ export function answerStudy(data: AppData, answer: StudyAnswer, now = new Date()
   const answeredIds = s.answeredIds.includes(id) ? s.answeredIds : [...s.answeredIds,id];
   const result = {
     total: answeredIds.length,
-    known: s.result.known + (answer === 'RELEARN' ? 0 : 1),
+    known: s.result.known + (answer === 'KNOWN' ? 1 : 0),
     relearn: s.result.relearn + (answer === 'RELEARN' ? 1 : 0),
     longTermAdded: s.result.longTermAdded + (previous?.stage !== 'LONG_TERM' && item.stage === 'LONG_TERM' ? 1 : 0),
   };

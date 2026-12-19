@@ -21,7 +21,7 @@ export function SummaryScreen({ result, onDone }: Props) {
 
         <View style={styles.card}>
           <Stat label="학습한 단어" value={result.total} />
-          <Stat label="익힘 · 알고 있음 응답" value={result.known} />
+          <Stat label="알고 있음 응답" value={result.known} />
           <Stat label="다시 학습 응답" value={result.relearn} />
           <Stat label="새로 장기 기억에 들어간 단어" value={result.longTermAdded} />
         </View>
@@ -29,7 +29,7 @@ export function SummaryScreen({ result, onDone }: Props) {
         <View style={styles.ruleBox}>
           <Text style={styles.ruleTitle}>다음 복습</Text>
           <Text style={styles.ruleText}>
-            새 단어에서 ‘오늘 익힘’을 고르면 3일 뒤에 다시 만나요. ‘알고 있음’을 고른 새 단어는 장기 기억으로 분류돼요. 다시 나온 단어를 맞히면 기존 복습 일정이 유지돼요.
+            새 단어에서 ‘다시 학습’을 누르면 이번 학습에서 한 번 더 나와요. 그때 ‘알고 있음’을 누르면 3일 뒤에 복습해요. 처음부터 ‘알고 있음’을 누른 새 단어는 장기 기억으로 분류돼요.
           </Text>
         </View>
 
