@@ -64,8 +64,11 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await button('左边, 뜻 보기').click();
     assert.ok(Math.abs((await prompt.boundingBox()).y - promptTop) < 1);
     await checkVisible('서점은 왼쪽에 있다.');
+    const firstKnown = await page.getByRole('button', {name:/알고 있음/}).boundingBox();
     await page.getByRole('button', {name:/다시 학습 다음/}).click();
     await wait(async () => Boolean(await page.evaluate(() => JSON.parse(localStorage.getItem('hsk-plus-ultra:state:v2') || '{}').session?.retryIds.includes('hsk2-0500'))));
+    await button('左边, 뜻 보기').waitFor();
+    assert.deepEqual(await page.getByRole('button', {name:/알고 있음/}).boundingBox(), firstKnown, 'Retry must keep the answer buttons in place');
     await page.reload();
     await checkVisible('0 / 1개 완료 · 1개 남음 · 다시 학습 1개 포함');
     if(process.env.SCREENSHOT_DIR) {
@@ -108,6 +111,7 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await button('大都, 뜻 보기').click();
     await checkVisible('dàdōu');
     await checkVisible('이곳의 상점은 대부분 저녁 여덟 시에 문을 닫는다.');
+    await button('검수 정보와 출처').click();
     await checkVisible('공식 HSK 시험 대강 · PDF 176쪽 · 원문 병음 dàdū · 원문 보기');
     assert.equal(await page.getByRole('button',{name:/알고 있음/}).isEnabled(), true);
     await button('학습 닫기').click();
@@ -148,7 +152,7 @@ const wait = (fn) => new Promise((resolve,reject) => {
       await button('학습 닫기').click(); await endSession(); await button('급수 선택으로 돌아가기').click();
     }
     // The recorded jump was the outer card growing on reveal and shrinking on the next word.
-    for (const [width, height] of [[390, 844], [844, 390], [1726, 1080]]) {
+    for (const [width, height] of [[320, 568], [390, 844], [500, 294], [520, 320], [559, 350], [560, 350], [844, 390], [1726, 1080]]) {
       await page.setViewportSize({width, height});
       await button('HSK 1 바로가기').click();
       await page.getByRole('button',{name:/^\d+개 학습하기$/}).click();
@@ -160,6 +164,10 @@ const wait = (fn) => new Promise((resolve,reject) => {
       assert.ok(covered.every(Boolean));
       await page.getByRole('button', {name:/뜻 보기$/}).click();
       await checkVisible('정답 확인');
+      const detail = page.getByTestId('study-detail');
+      assert.ok((await detail.boundingBox()).height >= 100, 'The answer must have usable space');
+      await page.getByRole('button', {name:'중국어 예문 듣기'}).scrollIntoViewIfNeeded();
+      if (process.env.SCREENSHOT_DIR) await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`reveal-${width}.png`)});
       assert.deepEqual(await geometry(), covered, 'Reveal keeps the whole card, header and buttons in place');
       await known.click();
       await page.getByRole('button', {name:/뜻 보기$/}).waitFor();
@@ -200,6 +208,10 @@ const wait = (fn) => new Promise((resolve,reject) => {
     });
     await page.getByRole('textbox',{name:'단어 검색'}).fill('爱好');
     await page.getByRole('button',{name:/^爱好,.*학습하기/}).click(); await button('爱好, 뜻 보기').click();
+    await button('다시 저장').waitFor();
+    await button('학습 닫기').click();
+    await button('중단한 학습 이어하기').click();
+    await button('爱好, 뜻 보기').click();
     await page.getByRole('button',{name:/알고 있음/}).click();
     await button('다시 저장').waitFor();
     const summaryHeading = page.getByText('이번 학습 완료', {exact:true});
@@ -246,6 +258,63 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await page.reload();
     stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hsk-plus-ultra:state:v2')).progress);
     assert.equal(stored['hsk2-0302'].stage,'LONG_TERM');
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ko');
+
+    // A paused level is not replaced by studying a second one. Both survive a reload.
+    const row = (prefix, action) => page.getByRole('button', {name: new RegExp('^' + prefix + ',.*' + action + '$')}).first();
+    const openWord = async (level, word) => {
+      await button('HSK ' + level + ' 바로가기').click();
+      await page.getByRole('textbox', {name:'단어 검색'}).fill(word);
+      await row(word, '학습하기').click();
+      await button(word + ', 뜻 보기').waitFor();
+    };
+    const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('hsk-plus-ultra:state:v2')));
+    await openWord(2, '左边');
+    await button('학습 닫기').click();
+    await button('급수 선택으로 돌아가기').click();
+    await openWord(4, '重');
+    await page.getByRole('button',{name:'중국어 문맥 듣기'}).waitFor();
+    await wait(async () => (await state()).pausedSessions?.[2]?.remainingIds[0] === 'hsk2-0500');
+    await page.reload();
+    await button('중단한 학습 이어하기').click();
+    await button('重, 뜻 보기').click();
+    await page.getByRole('button',{name:/오늘 익힘 다음/}).click();
+    await checkVisible('이번 학습 완료');
+    await wait(async () => (await state()).session?.level === 2);
+    const learned = Object.values((await state()).progress).find(item => item.stage === 'DAY_3');
+    assert.equal(Date.parse(learned.nextReviewAt) - Date.parse(learned.lastReviewedAt), 3 * 86400000);
+    await button('돌아가기').click();
+    await button('급수 선택으로 돌아가기').click();
+    await button('중단한 학습 이어하기').click();
+    await button('左边, 뜻 보기').waitFor();
+    await button('학습 닫기').click();
+    await endSession();
+    await button('급수 선택으로 돌아가기').click();
+    const nav = (name) => page.getByRole('tab',{name,exact:true});
+    await nav('단어 검색').click();
+    const globalSearch = page.getByRole('textbox',{name:'단어 검색'});
+    await globalSearch.fill('lvyou');
+    await row('旅游','미리 보기').click();
+    await button('旅游, 뜻 보기').click();
+    assert.equal(await page.getByRole('button',{name:/알고 있음 다음/}).count(),0);
+    await button('목록으로 돌아가기').click();
+    assert.equal(await globalSearch.inputValue(),'lvyou');
+    await nav('홈').click();
+
+    // A stale tab may update the batch size, but cannot erase a newer answer.
+    const other = await context.newPage();
+    await other.goto(url);
+    await other.getByRole('button',{name:'HSK 1 바로가기'}).click();
+    await openWord(2,'左边');
+    await button('左边, 뜻 보기').click();
+    await page.getByRole('button',{name:/알고 있음 다음/}).click();
+    await wait(async () => (await state()).progress['hsk2-0500']?.stage === 'LONG_TERM');
+    await other.getByRole('button',{name:'10개',exact:true}).click();
+    await wait(async () => (await state()).dailyTarget === 10);
+    await other.close();
+    await page.reload();
+    await button('HSK 2 바로가기').waitFor();
+    assert.equal((await state()).progress['hsk2-0500'].stage, 'LONG_TERM');
     assert.deepEqual(errors, []);
     console.log('Browser checks passed: v1 migration, paused session reload, backup download/restore, reset confirmation, invalid import preserves original, whole-list search, single-word retry concealment, unique summary, persistence/reload, pagination, empty search, HSK 6 pronunciation, 4 viewport widths, due-only review, keyboard controls, corrupt storage, write failure/recovery, no uncaught page errors.');
   } finally { await browser.close(); }

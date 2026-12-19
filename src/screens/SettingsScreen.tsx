@@ -7,6 +7,7 @@ import { COLORS } from '../theme';
 import appConfig from '../../app.json';
 import { VOCABULARY } from '../data/vocabulary';
 import { loadRawData } from '../lib/storage';
+import { isStudied } from '../lib/study';
 
 interface Props { data: AppData; recovery?: boolean; onBack: () => void; onReplace: (data: AppData) => Promise<void>; onReset: () => Promise<void>; }
 export function SettingsScreen({ data, recovery, onBack, onReplace, onReset }: Props) {
@@ -21,11 +22,11 @@ export function SettingsScreen({ data, recovery, onBack, onReplace, onReset }: P
   };
   const button = (label: string, fn: () => void, destructive = false) => <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} style={[styles.button,destructive && styles.destructive]} onPress={fn}><Text style={[styles.buttonText,destructive && { color: '#9D2637' }]}>{label}</Text></Pressable>;
   return <SafeAreaView style={styles.safe}>
-    <View style={styles.header}>{button('돌아가기',onBack)}<Text accessibilityRole="header" style={styles.title}>설정 및 기록 관리</Text></View>
     <ScrollView contentContainerStyle={styles.content}>
+      <View style={styles.header}>{button('돌아가기',onBack)}<Text accessibilityRole="header" style={styles.title}>설정 및 기록 관리</Text></View>
       <View style={styles.card}>
         <Text style={styles.heading}>내 학습 기록</Text>
-        <Text style={styles.body}>{recovery ? '기록을 읽지 못했습니다. 원본을 내보내 보관한 뒤 백업을 복원하거나 초기화할 수 있습니다.' : `학습한 단어 ${Object.keys(data.progress).length}개 · 한 번에 ${data.dailyTarget}개`}</Text>
+        <Text style={styles.body}>{recovery ? '기록을 읽지 못했습니다. 원본을 내보내 보관한 뒤 백업을 복원하거나 초기화할 수 있습니다.' : `학습한 단어 ${Object.values(data.progress).filter(isStudied).length}개 · 한 번에 ${data.dailyTarget}개`}</Text>
         <Text style={styles.body}>기록은 이 기기에 저장됩니다. 앱 삭제·기기 변경 전 백업해 주세요. 백업에는 학습 이력이 포함되니 신뢰하는 곳에 보관하세요.</Text>
         {button(recovery ? '손상된 원본 내보내기' : '기록 백업 내보내기',() => { void run(async () => { await exportFile(recovery ? JSON.stringify(await loadRawData(),null,2) : serializeBackup(data), recovery ? 'hsk-recovery-original.json' : undefined); setMessage('백업 저장 화면을 열었습니다. 선택한 위치에 저장되었는지 확인해 주세요.'); }); })}
         {button('백업 파일 불러오기',() => { void run(async () => { const raw = await importFile(); if (raw !== null) setPending(parseBackup(raw)); }); })}
@@ -50,19 +51,22 @@ export function SettingsScreen({ data, recovery, onBack, onReplace, onReset }: P
       </View>
     </ScrollView>
     {pending !== null && <Modal transparent visible animationType="fade" onRequestClose={() => { if (!busy) setPending(null); }}>
-      <View style={styles.overlay}><View accessibilityViewIsModal style={styles.dialog}>
+      <View style={styles.overlay}><ScrollView accessibilityViewIsModal style={styles.dialog} contentContainerStyle={styles.dialogContent}>
         <Text accessibilityRole="header" style={styles.heading}>{pending === 'reset' ? '학습 기록을 지울까요?' : '백업으로 교체할까요?'}</Text>
         <Text style={styles.body}>{pending === 'reset' ? '학습 단계와 진행 중인 학습을 모두 지웁니다. 되돌리려면 미리 내보낸 백업이 필요합니다.' : `불러온 ${pending ? Object.keys(pending.progress).length : 0}개 단어의 기록으로 현재 기록을 교체합니다. 현재 기록을 보관하려면 취소 후 먼저 백업해 주세요.`}</Text>
         {button('취소',() => setPending(null))}
         {button(pending === 'reset' ? '모두 초기화' : '기록 교체',() => { void run(async () => { if (pending === 'reset') await onReset(); else if (pending) await onReplace(pending); setPending(null); setMessage('기록을 저장했습니다.'); }); },true)}
         {!!message && pending !== null && <Text accessibilityRole="alert" style={styles.notice}>{message}</Text>}
-      </View></View>
+      </ScrollView></View>
     </Modal>}
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.background }, header: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: 16, gap: 12 }, title: { fontSize: 23, fontWeight: '800', color: COLORS.text },
+  safe: { flex: 1, backgroundColor: COLORS.background }, header: { flexDirection: 'row', alignItems: 'center', gap: 14 }, title: { flex: 1, fontSize: 21, fontWeight: '800', color: COLORS.text },
   content: { padding: 18, paddingBottom: 40, gap: 18, width: '100%', maxWidth: 720, alignSelf: 'center' }, card: { padding: 20, borderRadius: 22, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.line, gap: 10 },
   heading: { fontSize: 18, fontWeight: '800', color: COLORS.text }, body: { fontSize: 14, lineHeight: 23, color: COLORS.subtext }, button: { padding: 14, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: COLORS.line, backgroundColor: '#FFFFFF', alignItems: 'center' }, buttonText: { color: COLORS.text, fontSize: 14, fontWeight: '700' }, destructive: { backgroundColor: '#FFF0F2', borderColor: '#F0CCD1' },
-  notice: { padding: 14, color: COLORS.text, backgroundColor: '#FFF2D4', borderRadius: 12 }, overlay: { flex: 1, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.4)', padding: 22 }, dialog: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: 24, gap: 14, borderRadius: 24, backgroundColor: '#FFFFFF' },
+  notice: { padding: 14, color: COLORS.text, backgroundColor: COLORS.yellowSoft, borderRadius: 12 },
+  overlay: { flex: 1, justifyContent: 'center', backgroundColor: 'rgba(14,32,27,0.5)', padding: 18 },
+  dialog: { flexGrow: 0, maxHeight: '100%', width: '100%', maxWidth: 480, alignSelf: 'center', borderRadius: 24, backgroundColor: COLORS.surface },
+  dialogContent: { padding: 20, gap: 12 },
 });

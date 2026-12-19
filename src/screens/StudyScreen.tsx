@@ -13,6 +13,8 @@ import {
 import * as Speech from 'expo-speech';
 import { ProgressMap, StudyAnswer, VocabularyWord } from '../types';
 import { COLORS } from '../theme';
+import { chinese } from '../components/StudyControls';
+import { needsContext } from '../lib/context';
 import { reviewTimingText, STAGE_LABEL, transitionStage } from '../lib/srs';
 
 interface Props {
@@ -41,7 +43,7 @@ export function StudyScreen({
   onClose,
 }: Props) {
   const { width, height, fontScale } = useWindowDimensions();
-  const wide = width >= 560 && height / width < 0.78 && fontScale <= 1.3;
+  const wide = width >= 440 && height / width < 0.88 && (fontScale <= 1.4 || height < 440);
   const compact = height < 580;
   const [revealedCard, setRevealedCard] = useState<number | null>(null);
   const revealed = revealedCard === cardKey;
@@ -53,6 +55,11 @@ export function StudyScreen({
   const isDraft = word.meaningStatus === 'dictionary-draft';
   const locked = isDraft || readOnly;
 
+  const canLearn = currentStage === 'NEW' && !isRetry;
+  const [sourceCard, setSourceCard] = useState<number | null>(null);
+  const [detailHeight, setDetailHeight] = useState(0);
+  const canAnswer = !locked && revealed && detailHeight > 0;
+
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const handleKey = (event: KeyboardEvent) => {
@@ -63,14 +70,14 @@ export function StudyScreen({
       if (!revealed && event.code === 'Space' && !target?.closest('button, a, [role="button"], [role="link"]')) {
         event.preventDefault();
         setRevealedCard(cardKey);
-      } else if (revealed && !locked && (event.key === '1' || event.key === '2')) {
+      } else if (canAnswer && (event.key === '1' || event.key === '2' || (canLearn && event.key === '3'))) {
         event.preventDefault();
-        onAnswer(event.key === '1' ? 'RELEARN' : 'KNOWN');
+        onAnswer(event.key === '1' ? 'RELEARN' : event.key === '3' ? 'LEARNED' : 'KNOWN');
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [cardKey, revealed, locked, onAnswer]);
+  }, [cardKey, revealed, canAnswer, canLearn, onAnswer]);
 
   useEffect(() => {
     return () => {
@@ -82,10 +89,6 @@ export function StudyScreen({
   const knownNext = useMemo(
     () => (isRetry ? STAGE_LABEL[currentStage] : STAGE_LABEL[transitionStage(currentStage, 'KNOWN')]),
     [currentStage, isRetry],
-  );
-  const relearnNext = useMemo(
-    () => STAGE_LABEL[transitionStage(currentStage, 'RELEARN')],
-    [currentStage],
   );
 
   const speak = async (text: string, rate: number) => {
@@ -107,103 +110,114 @@ export function StudyScreen({
     }
   };
 
-  const speakWord = () => { void speak(word.word, 0.78); };
-  const speakExample = () => { if (word.exampleZh) void speak(word.exampleZh, 0.72); };
-
+  const context = needsContext(word) ? word.exampleZh : undefined;
+  const sourceOpen = sourceCard === cardKey;
+  const showMeaning = () => setRevealedCard(cardKey);
+  const caption = isRetry ? '다시 학습' : reviewTimingText(item);
+  const button = (value: StudyAnswer, text: string, next: string, key: string, primary = false) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={text + ' 다음 ' + next}
+      disabled={!canAnswer} accessibilityState={{ disabled: !canAnswer }} onPress={() => onAnswer(value)}
+      style={({ pressed }) => [styles.action, primary && styles.primary,
+        value === 'RELEARN' && styles.again, !canAnswer && styles.disabled, pressed && styles.pressed]}>
+      <Text maxFontSizeMultiplier={1.15} numberOfLines={1} adjustsFontSizeToFit
+        style={[styles.actionText, width < 355 && styles.narrow, value === 'RELEARN' && styles.red]}>{text}</Text>
+      <Text maxFontSizeMultiplier={1.13} numberOfLines={1} adjustsFontSizeToFit style={styles.next}>
+        {Platform.OS === 'web' && width >= 640 ? key + '  ·  ' : ''}{next}
+      </Text>
+    </Pressable>
+  );
+  const wordSize = Math.min(compact ? 44 : 60, (wide ? Math.min(width, 1060) * 0.39 - 28 : width - 54) / word.word.length);
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={[styles.shell, wide && styles.shellWide]}>
-        <View style={styles.topBar}>
-          <Pressable accessibilityRole="button" accessibilityLabel="학습 닫기" onPress={onClose} hitSlop={12} style={styles.closeButton}>
-            <Text style={styles.close}>×</Text>
-          </Pressable>
-
-          <View style={styles.counterWrap}>
-            <Text style={styles.counter}>{completed} / {total} 완료</Text>
-            <View style={styles.track}>
-              <View
-                style={[
-                  styles.fill,
-                  {
-                    width: `${(completed / total) * 100}%`,
-                    backgroundColor: accent,
-                  },
-                ]}
-              />
-            </View>
-          </View>
-
-          <View style={styles.closeButton} />
-        </View>
-
-        <View testID="study-card-frame" style={[styles.card, wide && styles.cardWide]}>
-          <View style={[styles.prompt, compact && styles.promptCompact, wide && styles.promptWide]}>
-            <View style={styles.cardActions}>
-              <Text numberOfLines={1} style={[styles.stageLabel, { color: accent }]}>
-                {readOnly ? '미리 보기' : isRetry ? '다시 학습' : 'HSK ' + word.level}
-              </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="중국어 단어 듣기"
-                onPress={speakWord} style={({ pressed }) => [styles.wordAudioButton, pressed && styles.pressed]}>
-                <Text style={styles.wordAudioText}>🔊 단어 듣기</Text>
-              </Pressable>
-            </View>
-            <Pressable accessibilityRole="button"
-              accessibilityLabel={revealed ? word.word + ', ' + word.meaningKo : word.word + ', 뜻 보기'}
-              onPress={() => setRevealedCard(cardKey)} style={styles.wordZone}>
-              <Text style={[styles.word, compact && styles.wordCompact]} adjustsFontSizeToFit numberOfLines={1}>{word.word}</Text>
+      <ScrollView style={styles.safe} contentContainerStyle={styles.viewport} bounces={false}>
+        <View style={[styles.shell, { minHeight: wide ? 252 : compact ? 350 : 434 }]}>
+          <View style={styles.topBar}>
+            <Pressable accessibilityRole="button" accessibilityLabel="학습 닫기" onPress={onClose}
+              style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}>
+              <Text maxFontSizeMultiplier={1.1} style={styles.close}>×</Text>
             </Pressable>
-            <Text numberOfLines={1} style={styles.stageTiming}>{reviewTimingText(item)}</Text>
+            <View style={styles.counterWrap}>
+              <Text maxFontSizeMultiplier={1.35} style={styles.counter}>
+                {readOnly ? '단어 미리 보기' : completed + ' / ' + total + ' 완료'}
+              </Text>
+              {!readOnly && <View style={styles.track}><View style={[styles.fill, { width: `${completed / total * 100}%` }]} /></View>}
+            </View>
+            <View style={styles.closeButton} />
           </View>
-
-          <View style={[styles.detail, wide && styles.detailWide]}>
-            {revealed ? (
-              <ScrollView key={cardKey} style={styles.scrollView} contentContainerStyle={styles.revealZone}>
-                <Text style={styles.detailLabel}>정답 확인</Text>
-                <Text style={styles.pinyin}>{word.pinyin}</Text>
-                <Text style={styles.meaning}>{word.meaningKo}</Text>
-                <Text style={styles.qualityNote}>{word.meaningStatus === 'dictionary-draft'
-                  ? '자동 매핑 뜻 · 의미와 품사 검토 필요'
-                  : word.meaningStatus === 'editorial' ? 'AI 보조 교정 · 교사 검수 전' : '프로젝트 작성 뜻'}</Text>
-                {word.partOfSpeech ? <Text style={styles.pos}>{word.partOfSpeech}</Text> : null}
-                {word.exampleZh ? (
-                  <View style={styles.exampleBox}>
-                    <View style={styles.exampleHeader}>
-                      <Text style={styles.exampleLabel}>예문</Text>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="중국어 예문 듣기"
-                        onPress={speakExample}
-                        hitSlop={8}
-                        style={({ pressed }) => [
-                          styles.exampleSpeakerButton,
-                          { borderColor: `${accent}80` },
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Text style={[styles.exampleSpeakerText, { color: accent }]}>🔊 예문 듣기</Text>
-                      </Pressable>
-                    </View>
-                    <Text style={styles.exampleZh}>{word.exampleZh.split(word.word).map((part, partIndex) => (
-                      <React.Fragment key={partIndex}>{partIndex > 0 && <Text style={{ color: accent, fontWeight: '900' }}>{word.word}</Text>}{part}</React.Fragment>
-                    ))}</Text>
-                    {word.examplePinyin ? <Text style={styles.examplePinyin}>{word.examplePinyin}</Text> : null}
-                    {word.exampleKo ? <Text style={styles.exampleKo}>{word.exampleKo}</Text> : null}
-                    <Text style={styles.qualityNote}>{word.exampleSource}</Text>
-                  </View>
-                ) : <Text style={styles.qualityNote}>예문 검토 중 · 확인되지 않은 자동 생성 예문은 표시하지 않습니다.</Text>}
-                {word.wordSourceUrl && <Pressable accessibilityRole="link" accessibilityLabel="공식 어휘 원문 보기" onPress={() => { setLinkError(null); void Linking.openURL(word.wordSourceUrl!).catch(() => setLinkError(cardKey)); }} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={styles.qualityNote}>{word.wordSource} · 원문 보기</Text></Pressable>}
-              </ScrollView>
-            ) : (
-              <Pressable accessibilityRole="button" onPress={() => setRevealedCard(cardKey)} style={styles.cover}>
-                <Text style={styles.coverIndex}>01 / 떠올리기</Text>
-                <Text style={styles.coverTitle}>뜻을 떠올려 보세요</Text>
-                <Text style={styles.tapHint}>뜻·병음·예문 보기  ↓</Text>
+          <View testID="study-card-frame" style={[styles.card, wide && styles.wide]}>
+            <View style={[styles.prompt, wide ? styles.promptWide : styles.promptTall]}>
+              <View style={styles.audioRow}>
+                <Text maxFontSizeMultiplier={1.2} style={[styles.stage, { color: accent }]}>HSK {word.level}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={context ? '중국어 문맥 듣기' : '중국어 단어 듣기'}
+                  onPress={() => void speak(context || word.word, 0.78)} style={({ pressed }) => [styles.audio, pressed && styles.pressed]}>
+                  <Text maxFontSizeMultiplier={1.2} style={styles.audioLabel}>{context ? '문장 듣기' : '단어 듣기'}</Text>
+                </Pressable>
+              </View>
+              <Pressable accessibilityRole="button" style={styles.wordZone} onPress={showMeaning}
+                accessibilityLabel={revealed ? word.word + ', ' + word.meaningKo : word.word + ', 뜻 보기'}>
+                <Text {...chinese} maxFontSizeMultiplier={1.08} style={[styles.word, { fontSize: wordSize }]} adjustsFontSizeToFit numberOfLines={1}>{word.word}</Text>
               </Pressable>
-            )}
-          </View>
-        </View>
+              {!compact && <Text style={styles.caption} maxFontSizeMultiplier={1.2} numberOfLines={1}>
+                {readOnly ? '기록에 반영되지 않아요' : caption}
+              </Text>}
+            </View>
 
-        <View style={styles.bottom}>
+            <View testID="study-detail" onLayout={e => setDetailHeight(e.nativeEvent.layout.height)}
+              style={[styles.detail, wide && styles.detailWide]}>
+              {revealed ? (
+                <ScrollView key={cardKey} style={styles.safe} contentContainerStyle={[styles.reveal, compact && styles.revealCompact]}>
+                  <View style={styles.detailLine}>
+                    <Text style={styles.label}>정답 확인</Text>
+                    {word.partOfSpeech ? <Text style={styles.label}>{word.partOfSpeech}</Text> : null}
+                  </View>
+                  <Text style={styles.pinyin}>{word.pinyin}</Text>
+                  <Text style={styles.meaning}>{word.meaningKo}</Text>
+                  {word.exampleZh ? (
+                    <View style={styles.exampleBox}>
+                      <View style={styles.detailLine}>
+                        <Text style={styles.label}>예문</Text>
+                        <Pressable accessibilityRole="button" accessibilityLabel="중국어 예문 듣기"
+                          onPress={() => void speak(word.exampleZh!, 0.72)} style={({ pressed }) => [styles.audio, pressed && styles.pressed]}>
+                          <Text style={styles.audioLabel}>예문 듣기</Text>
+                        </Pressable>
+                      </View>
+                      <Text {...chinese} style={styles.exampleZh}>{word.exampleZh.split(word.word).map((part, partIndex) => (
+                        <React.Fragment key={partIndex}>{partIndex > 0 && <Text style={styles.highlight}>{word.word}</Text>}{part}</React.Fragment>
+                      ))}</Text>
+                      {word.examplePinyin ? <Text style={styles.note}>{word.examplePinyin}</Text> : null}
+                      {word.exampleKo ? <Text style={styles.exampleKo}>{word.exampleKo}</Text> : null}
+                    </View>
+                  ) : <Text style={styles.note}>예문 검토 중</Text>}
+                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: sourceOpen }}
+                    accessibilityLabel="검수 정보와 출처" style={styles.sourceButton}
+                    onPress={() => setSourceCard(sourceOpen ? null : cardKey)}>
+                    <Text style={styles.note}>검수 정보와 출처　{sourceOpen ? '−' : '＋'}</Text>
+                  </Pressable>
+                  {sourceOpen && <View>
+                    <Text style={styles.note}>{isDraft ? '자동 매핑 뜻 · 검토 중' : word.meaningStatus === 'editorial'
+                      ? 'AI 보조 교정 · 교사 검수 전' : '프로젝트 작성 뜻'}</Text>
+                    {!!word.exampleSource && <Text style={styles.note}>{word.exampleSource}</Text>}
+                    {word.wordSourceUrl && <Pressable accessibilityRole="link" accessibilityLabel="공식 어휘 원문 보기"
+                      onPress={() => { setLinkError(null); void Linking.openURL(word.wordSourceUrl!).catch(() => setLinkError(cardKey)); }}
+                      style={styles.sourceButton}>
+                      <Text style={[styles.note, styles.link]}>{word.wordSource} · 원문 보기</Text>
+                    </Pressable>}
+                  </View>}
+                </ScrollView>
+              ) : (
+                <ScrollView style={styles.safe} contentContainerStyle={styles.cover}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="뜻과 예문 펼치기" onPress={showMeaning} style={styles.recall}>
+                    {context ? <Text {...chinese} style={styles.context}>{context}</Text>
+                      : <Text style={styles.coverTitle}>뜻을 떠올려 보세요</Text>}
+                    <View style={styles.hint}>
+                      <Text style={styles.hintText}>뜻 보기{Platform.OS === 'web' && !compact ? '   ·   Space' : '   ↓'}</Text>
+                    </View>
+                  </Pressable>
+                </ScrollView>
+              )}
+            </View>
+          </View>
+
           {(linkErrorCard === cardKey || speechErrorCard === cardKey) && (
             <View style={styles.studyNotice}>
               <Text accessibilityRole="alert" style={styles.studyNoticeText}>
@@ -216,256 +230,80 @@ export function StudyScreen({
               </Pressable>
             </View>
           )}
-          <Text numberOfLines={1} style={styles.answerGuide}>
-            {readOnly || isDraft ? '미리 보기 · 학습 기록에 반영하지 않아요' :
-              Platform.OS === 'web' ? 'Space 뜻 보기   ·   1 다시 학습   ·   2 알고 있음' : '뜻을 확인한 뒤 기억 상태를 선택하세요'}
-          </Text>
-          <View style={styles.buttons}>
-            <Pressable
-              accessibilityRole="button"
-              disabled={!revealed || locked}
-              accessibilityState={{ disabled: !revealed || locked }}
-              onPress={() => onAnswer('RELEARN')}
-              style={({ pressed }) => [styles.actionButton, styles.relearnButton, (!revealed || locked) && styles.disabled, pressed && styles.pressed]}
-            >
-              <Text style={styles.relearnText}>다시 학습</Text>
-              <Text style={styles.relearnSub}>다음: {relearnNext}</Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              disabled={!revealed || locked}
-              accessibilityState={{ disabled: !revealed || locked }}
-              onPress={() => onAnswer('KNOWN')}
-              style={({ pressed }) => [
-                styles.actionButton,
-                (!revealed || locked) && styles.disabled,
-                { backgroundColor: COLORS.yellow },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.knownText}>알고 있음</Text>
-              <Text style={styles.knownSub}>다음: {knownNext}</Text>
-            </Pressable>
-          </View>
-
+          {locked ? <Pressable accessibilityRole="button" onPress={onClose} style={styles.back}>
+            <Text style={styles.actionText}>목록으로 돌아가기</Text>
+          </Pressable> : <View style={styles.buttons}>
+            {button('RELEARN', '다시 학습', '한 번 더', '1')}
+            {canLearn ? button('LEARNED', '오늘 익힘', '3일 뒤', '3', true) : (
+              <View style={styles.reviewSlot}>
+                <Text style={styles.label} maxFontSizeMultiplier={1.15}>{isRetry ? '한 번 더' : '복습'}</Text>
+                <Text style={styles.label} maxFontSizeMultiplier={1.15}>{STAGE_LABEL[currentStage]}</Text>
+              </View>
+            )}
+            {button('KNOWN', '알고 있음', knownNext, '2', !canLearn)}
+          </View>}
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  disabled: { opacity: 0.45 },
-  qualityNote: { color: COLORS.subtext, fontSize: 12, lineHeight: 18, marginTop: 10, textAlign: 'left' },
-  safe: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  shell: { flex: 1, width: '100%', alignSelf: 'center' },
-  shellWide: { maxWidth: 1000, maxHeight: 750, marginVertical: 'auto' },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingTop: 6,
-    minHeight: 56,
-  },
-  closeButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  close: {
-    color: COLORS.text,
-    fontSize: 31,
-    fontWeight: '300',
-    marginTop: -3,
-  },
-  counterWrap: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 6,
-  },
-  counter: {
-    color: COLORS.subtext,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  track: {
-    height: 5,
-    borderRadius: 99,
-    width: '100%',
-    backgroundColor: COLORS.line,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: 5,
-    borderRadius: 99,
-  },
-  scrollView: { flex: 1 },
-  card: {
-    flex: 1,
-    minHeight: 0,
-    alignSelf: 'center',
-    width: '94%',
-    maxWidth: 700,
-    marginVertical: 6,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: COLORS.yellowLine,
-    backgroundColor: COLORS.surface,
-    overflow: 'hidden',
-  },
-  cardWide: { flexDirection: 'row', maxWidth: 940 },
-  prompt: { minHeight: 164, backgroundColor: COLORS.yellowSoft, paddingHorizontal: 18, paddingVertical: 8 },
-  promptCompact: { minHeight: 108, paddingVertical: 4 },
-  promptWide: { flex: 2, justifyContent: 'center', paddingHorizontal: 22 },
-  cardActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  stageLabel: { fontSize: 12, fontWeight: '900', flex: 1 },
-  stageTiming: { color: COLORS.subtext, fontSize: 11, textAlign: 'center', marginBottom: 3 },
-  wordAudioButton: { minHeight: 44, justifyContent: 'center', borderRadius: 99, paddingHorizontal: 12, backgroundColor: COLORS.surface },
-  wordAudioText: { color: COLORS.text, fontSize: 12, fontWeight: '800' },
-  wordZone: { flex: 1, minHeight: 54, justifyContent: 'center', alignItems: 'stretch', paddingHorizontal: 4 },
-  word: { color: COLORS.text, fontSize: 59, fontWeight: '800', textAlign: 'center' },
-  wordCompact: { fontSize: 42 },
-  detail: { flex: 1, minHeight: 0, borderTopWidth: 1, borderTopColor: COLORS.yellowLine },
-  detailWide: { flex: 3, borderTopWidth: 0, borderLeftWidth: 1, borderLeftColor: COLORS.yellowLine },
-  cover: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 12, gap: 7 },
-  coverIndex: { color: COLORS.subtext, fontSize: 11, fontWeight: '800' },
-  coverTitle: { color: COLORS.text, fontSize: 20, fontWeight: '900', textAlign: 'center' },
-  tapHint: { color: COLORS.text, fontSize: 12, fontWeight: '800', backgroundColor: COLORS.yellowSoft, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 12, overflow: 'hidden' },
-  revealZone: { padding: 14, alignItems: 'stretch' },
-  detailLabel: { color: COLORS.subtext, fontSize: 11, fontWeight: '900', marginBottom: 4 },
-  studyNotice: { position: 'absolute', bottom: '100%', alignSelf: 'center', width: '100%', maxWidth: 650, backgroundColor: COLORS.yellowSoft, borderWidth: 1, borderColor: COLORS.yellowLine, borderRadius: 12, paddingLeft: 12, flexDirection: 'row', alignItems: 'center', zIndex: 2 },
-  studyNoticeText: { flex: 1, color: COLORS.text, fontSize: 12 },
-  pinyin: {
-    color: COLORS.text,
-    fontSize: 22,
-    fontWeight: '800',
-    textAlign: 'left',
-  },
-  meaning: {
-    color: COLORS.text,
-    fontSize: 17,
-    fontWeight: '800',
-    marginTop: 6,
-    textAlign: 'left',
-  },
-  pos: {
-    color: COLORS.subtext,
-    fontSize: 11,
-    marginTop: 6,
-  },
-  exampleBox: {
-    width: '100%',
-    backgroundColor: COLORS.background,
-    borderRadius: 16,
-    padding: 14,
-    marginTop: 16,
-  },
-  exampleHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  exampleLabel: {
-    color: COLORS.subtext,
-    fontSize: 11,
-    fontWeight: '900',
-  },
-  exampleSpeakerButton: {
-    minHeight: 44,
-    borderRadius: 99,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  exampleSpeakerText: {
-    fontSize: 11,
-    fontWeight: '900',
-  },
-  exampleZh: {
-    color: COLORS.text,
-    fontSize: 17,
-    fontWeight: '700',
-    lineHeight: 25,
-  },
-  examplePinyin: {
-    color: COLORS.subtext,
-    fontSize: 12,
-    marginTop: 5,
-    lineHeight: 18,
-  },
-  exampleKo: {
-    color: COLORS.text,
-    fontSize: 13,
-    marginTop: 8,
-    lineHeight: 20,
-  },
-  bottom: {
-    paddingHorizontal: 16,
-    zIndex: 1,
-    paddingTop: 5,
-    paddingBottom: 12,
-    backgroundColor: COLORS.background,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.line,
-  },
-  answerGuide: {
-    color: COLORS.subtext,
-    fontSize: 10,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  buttons: {
-    flexDirection: 'row',
-    gap: 10,
-    maxWidth: 700,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  actionButton: {
-    flex: 1,
-    minHeight: 53,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-  },
-  relearnButton: {
-    backgroundColor: '#FFF2F0',
-    borderWidth: 1,
-    borderColor: '#F2C8C3',
-  },
-  relearnText: {
-    color: COLORS.danger,
-    fontWeight: '900',
-    fontSize: 15,
-  },
-  relearnSub: {
-    color: COLORS.danger,
-    opacity: 0.75,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  knownText: {
-    color: COLORS.text,
-    fontWeight: '900',
-    fontSize: 15,
-  },
-  knownSub: {
-    color: COLORS.text,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  pressed: {
-    opacity: 0.78,
-  },
+  safe: { flex: 1, minHeight: 0 },
+  viewport: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  shell: { flexGrow: 1, flexBasis: 0, width: '100%', maxWidth: 1060, maxHeight: 810, paddingHorizontal: 12 },
+  topBar: { flexDirection: 'row', alignItems: 'center', height: 52 },
+  closeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  close: { color: COLORS.ink, fontWeight: '300', fontSize: 29 },
+  counterWrap: { flex: 1, alignItems: 'center', gap: 5, maxWidth: 620, marginHorizontal: 'auto' },
+  counter: { color: COLORS.subtext, fontSize: 14, fontWeight: '700' },
+  track: { height: 4, borderRadius: 4, width: '100%', backgroundColor: COLORS.line, overflow: 'hidden' },
+  fill: { height: '100%', backgroundColor: COLORS.success },
+  card: { flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.line, borderRadius: 24 },
+  wide: { flexDirection: 'row' },
+  prompt: { alignItems: 'stretch', backgroundColor: COLORS.mintSoft, paddingHorizontal: 10 },
+  promptWide: { width: '41%' },
+  promptTall: { height: '36%', minHeight: 106, maxHeight: 242 },
+  audioRow: { height: 46, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingLeft: 5 },
+  stage: { fontSize: 13, fontWeight: '800' },
+  audio: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  audioLabel: { color: COLORS.success, fontWeight: '700', fontSize: 13 },
+  wordZone: { flex: 1, justifyContent: 'center', alignItems: 'stretch' },
+  word: { color: COLORS.ink, textAlign: 'center', fontWeight: '800' },
+  caption: { color: COLORS.subtext, fontSize: 13, paddingVertical: 10, textAlign: 'center' },
+  detail: { flex: 1, minHeight: 0, minWidth: 0 },
+  detailWide: { borderLeftWidth: 1, borderLeftColor: COLORS.line },
+  cover: { flexGrow: 1 },
+  recall: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 12, gap: 12 },
+  context: { color: COLORS.ink, fontSize: 20, textAlign: 'center' },
+  coverTitle: { color: COLORS.ink, textAlign: 'center', fontSize: 18, fontWeight: '700' },
+  hint: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 22, backgroundColor: COLORS.yellowSoft },
+  hintText: { fontSize: 14, fontWeight: '700', color: COLORS.ink },
+  reveal: { padding: 20, gap: 6 },
+  revealCompact: { padding: 12, gap: 4 },
+  detailLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 5 },
+  label: { color: COLORS.subtext, fontSize: 12, fontWeight: '600' },
+  pinyin: { color: COLORS.success, fontSize: 20, fontWeight: '700' },
+  meaning: { color: COLORS.ink, fontSize: 22, fontWeight: '800' },
+  exampleBox: { borderTopColor: COLORS.line, borderTopWidth: 1, marginTop: 10, gap: 5 },
+  exampleZh: { color: COLORS.ink, fontSize: 20, lineHeight: 30 },
+  highlight: { fontWeight: '700', color: COLORS.success, backgroundColor: COLORS.mintSoft },
+  exampleKo: { color: COLORS.text, fontSize: 15, lineHeight: 23 },
+  note: { color: COLORS.subtext, fontSize: 13, lineHeight: 20 },
+  sourceButton: { minHeight: 44, justifyContent: 'center', marginTop: 4 },
+  link: { color: COLORS.success, textDecorationLine: 'underline' },
+  studyNotice: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.yellowSoft, paddingLeft: 12, borderRadius: 12 },
+  studyNoticeText: { flex: 1, color: COLORS.text, fontSize: 13 },
+  buttons: { width: '100%', maxWidth: 680, alignSelf: 'center', flexDirection: 'row', paddingVertical: 9, gap: 7 },
+  reviewSlot: { flex: 1, minWidth: 0, height: 58, justifyContent: 'center', alignItems: 'center', gap: 2, borderWidth: 1, borderColor: 'transparent' },
+  action: { flex: 1, minWidth: 0, height: 58, justifyContent: 'center', alignItems: 'center', borderRadius: 15, gap: 2, borderWidth: 1, borderColor: COLORS.line, backgroundColor: COLORS.surface },
+  back: { backgroundColor: COLORS.yellow, borderRadius: 14, marginVertical: 10, height: 52, alignItems: 'center', justifyContent: 'center' },
+  actionText: { color: COLORS.ink, fontWeight: '800', fontSize: 16 },
+  narrow: { fontSize: 14 },
+  next: { color: '#44504B', fontSize: 12 },
+  primary: { backgroundColor: COLORS.yellow, borderColor: COLORS.yellow },
+  again: { backgroundColor: '#FFF9F6', borderColor: '#EACCC2' },
+  red: { color: COLORS.danger },
+  disabled: { opacity: 0.54 },
+  pressed: { opacity: 0.75 },
 });

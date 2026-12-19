@@ -1,17 +1,19 @@
 import { HskLevel } from './types';
 
 export const COLORS = {
-  background: '#FFF9EA',
-  yellow: '#F9CB3D',
-  yellowSoft: '#FFF0B9',
-  yellowLine: '#EDD68E',
-  ink: '#322A12',
+  background: '#FBFAF6',
+  yellow: '#FFD451',
+  yellowSoft: '#FFF5D6',
+  yellowLine: '#E9D695',
+  ink: '#1B2B2A',
   surface: '#FFFFFF',
-  text: '#292414',
-  subtext: '#665E49',
-  line: '#EBE2CC',
-  danger: '#B73E39',
-  success: '#167452',
+  text: '#192B29',
+  subtext: '#52635F',
+  line: '#E3E6DF',
+  danger: '#A93434',
+  success: '#116A56',
+  mint: '#AED7C6',
+  mintSoft: '#F0F6F2',
 };
 
 export const LEVEL_META: Record<

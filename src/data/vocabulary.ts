@@ -46,12 +46,6 @@ const v = (
   exampleKo,
 });
 
-export const HSK1_VOCABULARY: VocabularyWord[] = [
-  ...HSK1_001_100,
-  ...HSK1_101_200,
-  ...HSK1_201_300,
-].map((word) => ({ ...word, meaningStatus: 'project-authored', exampleStatus: 'project-authored', exampleSource: 'HSK Plus Ultra 자체 작성' }));
-
 // 자동 매핑보다 학습용으로 직접 다듬은 뜻이 더 적절한 단어는 우선 사용한다.
 const UPPER_LEVEL_CURATED: VocabularyWord[] = [
   v(2, 301, '啊', 'a', '문장 끝에서 어감을 나타내는 조사', '조사'),
@@ -137,6 +131,7 @@ const POS_LABEL: Record<string, string> = {
   助: '조사',
   连: '접속사',
   叹: '감탄사',
+  拟声: '의성어',
   方: '방위사',
   区: '구별사',
   前缀: '접두사',
@@ -193,6 +188,18 @@ const generatedUpperVocabulary: VocabularyWord[] = (generatedHsk.words as Genera
   });
 
 const officialById = new Map((generatedHsk.words as GeneratedWord[]).map(word => [word.id,word]));
+
+export const HSK1_VOCABULARY: VocabularyWord[] = [
+  ...HSK1_001_100,
+  ...HSK1_101_200,
+  ...HSK1_201_300,
+].map((word) => ({
+  ...word,
+  partOfSpeech: formatPartOfSpeech(officialById.get(word.id)!.partOfSpeechZh),
+  meaningStatus: 'project-authored',
+  exampleStatus: 'project-authored',
+  exampleSource: 'HSK Plus Ultra 자체 작성',
+}));
 
 export const VOCABULARY: VocabularyWord[] = [
   ...HSK1_VOCABULARY,

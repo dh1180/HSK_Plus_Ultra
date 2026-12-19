@@ -1,0 +1,406 @@
+{
+  "reviewedCount": 40,
+  "reviewType": "AI editorial",
+  "entries": [
+    {
+      "id": "hsk3-0849",
+      "word": "太阳",
+      "originalMeaningKo": "해",
+      "originalExampleZh": "太阳升起来了。",
+      "originalExampleKo": "그 광고는 정말 재미있었어요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "7f29ee5e1b4f56debcb0d5acbefc637468ec6e8fd77918cf931a5c439126241b"
+    },
+    {
+      "id": "hsk4-1035",
+      "word": "表示",
+      "originalMeaningKo": "의미하다",
+      "originalExampleZh": "他一再表示感谢。",
+      "originalExampleKo": "그는 우리를 실망시켰어요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "ccfd551f9538c19b3a83db5265684c2a04a022f7bef81c0b5ab63eeda87b18c6"
+    },
+    {
+      "id": "hsk4-1056",
+      "word": "不满",
+      "originalMeaningKo": "불만스럽다",
+      "originalExampleZh": "他对结果很不满。",
+      "originalExampleKo": "그는 결과에 만족합니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "2f6c7f9acfe025059c98ac532407072b2a34a91138bf1f39b64ae15f5f582dee"
+    },
+    {
+      "id": "hsk4-1233",
+      "word": "感谢",
+      "originalMeaningKo": "감사",
+      "originalExampleZh": "他一再表示感谢。",
+      "originalExampleKo": "그는 우리를 실망시켰어요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "1676c7cb1807978c18127a72d9f9988fded6a84beeeace124f865d1c19ac9069"
+    },
+    {
+      "id": "hsk4-1739",
+      "word": "停",
+      "originalMeaningKo": "서다",
+      "originalExampleZh": "船停在码头。",
+      "originalExampleKo": "창고는 창고에 있습니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "be2fff4960a63650615a5932a6c657ac742894011acc23c4a5c9ae203ee68786"
+    },
+    {
+      "id": "hsk4-1818",
+      "word": "血",
+      "originalMeaningKo": "피",
+      "originalExampleZh": "医生检测了他的血。",
+      "originalExampleKo": "그 친구는 그의 얼굴을 보았습니다.",
+      "sentenceReplaced": true,
+      "pinyinCorrected": true,
+      "contentHash": "9b706eac304e5ea594ddf0e840d0958960348e3321b6061d9e2f05ed7807aca3"
+    },
+    {
+      "id": "hsk4-1852",
+      "word": "眼镜",
+      "originalMeaningKo": "안경",
+      "originalExampleZh": "他戴着一个眼镜。",
+      "originalExampleKo": "그는 정말 대단해.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "3e771a531ea386b229c6c338295769567bbb1d0eb6bf899b3b6bfb30d2f65167"
+    },
+    {
+      "id": "hsk4-1879",
+      "word": "用来",
+      "originalMeaningKo": "~하는 데 쓰다, ~용으로 쓰다",
+      "originalExampleZh": "这个工具用来切菜。",
+      "originalExampleKo": "이 제품은 내구성이 뛰어난 제품입니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "b7dbdae3c81c699215bb7ee61157ef010ff632e4f188befb4fdf991fae824610"
+    },
+    {
+      "id": "hsk5-2212",
+      "word": "达成",
+      "originalMeaningKo": "나다",
+      "originalExampleZh": "两家企业达成了协议。",
+      "originalExampleKo": "두 팀은 계약을 체결했습니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": false,
+      "contentHash": "f8ce86553459a07716aa7db3b7de23adfa86495e8f784b58b766cba76e78e8e3"
+    },
+    {
+      "id": "hsk5-2292",
+      "word": "动手",
+      "originalMeaningKo": "손대다",
+      "originalExampleZh": "别动手打架。",
+      "originalExampleKo": "시작은 하지 마세요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": false,
+      "contentHash": "7e2c7b5eb8d670cde193fe677dd64e2e84dc800ec700aeb667347b4a800bb062"
+    },
+    {
+      "id": "hsk5-2410",
+      "word": "工具",
+      "originalMeaningKo": "공구",
+      "originalExampleZh": "这个工具用来切菜。",
+      "originalExampleKo": "이 제품은 내구성이 뛰어난 제품입니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "b38c2755ccf200a3c191095e4d7722b3f43d6aa15f3efb99a466dc6acaf8180b"
+    },
+    {
+      "id": "hsk5-2412",
+      "word": "公平",
+      "originalMeaningKo": "공평하다",
+      "originalExampleZh": "这是一笔公平的买卖。",
+      "originalExampleKo": "이것은 정말 놀라운 경험입니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "0ae580b1c2bba864b6b716d1959a100e9a4c3b8927bcc80d94b6403925f448ec"
+    },
+    {
+      "id": "hsk5-2484",
+      "word": "猴子",
+      "originalMeaningKo": "원숭이",
+      "originalExampleZh": "我們在動物園裡看到了猴子。",
+      "originalExampleKo": "우리는 동물원에서 원숭이를 보았다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "7da064d476fd7b9978dc60965f16ce7b6621948b498677645cd0d3536dd0c8cc"
+    },
+    {
+      "id": "hsk5-2621",
+      "word": "经典",
+      "originalMeaningKo": "고전",
+      "originalExampleZh": "这张光盘是经典唱片。",
+      "originalExampleKo": "이번 앨범은 클래식 앨범입니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": false,
+      "contentHash": "33e43803f957e0eb568d6be280f759d7950cabb40c4ae7bf8101f4b7dab95f17"
+    },
+    {
+      "id": "hsk5-2720",
+      "word": "了不起",
+      "originalMeaningKo": "장하다",
+      "originalExampleZh": "人家都说他了不起。",
+      "originalExampleKo": "사람들은 그가 미쳤다고 해요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "050a243a34f36143e98dd2583ecf9b030459bd29f1fc451d491200a0ab4a38e9"
+    },
+    {
+      "id": "hsk5-2856",
+      "word": "企业",
+      "originalMeaningKo": "업체",
+      "originalExampleZh": "两家企业达成了协议。",
+      "originalExampleKo": "두 팀은 계약을 체결했습니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": false,
+      "contentHash": "a0ef47ebb9aed2826bc3057456617c6e8e61c686d00764d4c3eed79a4659fa0e"
+    },
+    {
+      "id": "hsk5-3166",
+      "word": "拖鞋",
+      "originalMeaningKo": "슬리퍼",
+      "originalExampleZh": "他穿着拖鞋。",
+      "originalExampleKo": "그는 정말 대단해.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "13add2fab03a8594313fa0601f3effd099740893f2dc365523e8fb8a2192ef56"
+    },
+    {
+      "id": "hsk5-3241",
+      "word": "线路",
+      "originalMeaningKo": "선로",
+      "originalExampleZh": "这条线路很长。",
+      "originalExampleKo": "이 침대는 오래되었습니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "05146b84fa9ed10d1669979e74e39d04fddb5e5878798e74ba19d2580540dd5e"
+    },
+    {
+      "id": "hsk5-3309",
+      "word": "学分",
+      "originalMeaningKo": "학점",
+      "originalExampleZh": "这学期我修了二十个学分。",
+      "originalExampleKo": "저는 20명에게 이 질문을 던졌습니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": false,
+      "contentHash": "c90206e462386649f723f6a1a32392c740aea339e530aebf00f85983de3ddd49"
+    },
+    {
+      "id": "hsk6-3788",
+      "word": "出力",
+      "originalMeaningKo": "한몫하다",
+      "originalExampleZh": "他也出力了。",
+      "originalExampleKo": "그는 최대한 빨리 돌아왔어요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": false,
+      "contentHash": "c2eb0cb2dd3515207bc52920e3740088769f80c65e3c61a4af62b460d3cfb573"
+    },
+    {
+      "id": "hsk6-3797",
+      "word": "处罚",
+      "originalMeaningKo": "세우다",
+      "originalExampleZh": "他违法犯罪，受到了处罚。",
+      "originalExampleKo": "그는 그 말을 듣고 충격을 받았습니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "819f6e85f2f5ca0f6d3cfb8c9fbd09e6d182a0237d4ac6f853f12230572435d3"
+    },
+    {
+      "id": "hsk6-3799",
+      "word": "处处",
+      "originalMeaningKo": "군데군데",
+      "originalExampleZh": "他处处小心。",
+      "originalExampleKo": "그는 잘 지내고 있어요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "4f0e70f80928cf6e9c156d68559655203c5c18bb878e7d4b0c8d10cc3736b369"
+    },
+    {
+      "id": "hsk6-3839",
+      "word": "打架",
+      "originalMeaningKo": "싸우다",
+      "originalExampleZh": "别动手打架。",
+      "originalExampleKo": "시작은 하지 마세요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": false,
+      "contentHash": "abdef5591d1abbf1bcbac17114b4e97297abb12865339796c2cfb8bb96c32e54"
+    },
+    {
+      "id": "hsk6-3878",
+      "word": "倒车",
+      "originalMeaningKo": "차를 후진하다",
+      "originalExampleZh": "倒车的时候要小心。",
+      "originalExampleKo": "재입고 될 때 연락주세요.",
+      "sentenceReplaced": true,
+      "pinyinCorrected": true,
+      "contentHash": "faf1c1dd72004c846e743bfedeb5a95636e503ca4529851396ea973345614525"
+    },
+    {
+      "id": "hsk6-4084",
+      "word": "顾问",
+      "originalMeaningKo": "고문",
+      "originalExampleZh": "他被公司聘请为顾问。",
+      "originalExampleKo": "그는 의사로 지목되었다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "72539f61743eda922aaf9a25997177af199e3f04f51f4418bdb89985d2a0e80b"
+    },
+    {
+      "id": "hsk6-4149",
+      "word": "衡量",
+      "originalMeaningKo": "저울질하다",
+      "originalExampleZh": "他衡量了好处和坏处。",
+      "originalExampleKo": "그는 찬반 양론을 펼쳤다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "1a3d84f786d3a973276a7e652ad10ec63d24e72624c326f0a447636fa1f99e1f"
+    },
+    {
+      "id": "hsk6-4198",
+      "word": "活跃",
+      "originalMeaningKo": "활약하다",
+      "originalExampleZh": "球星在赛场上很活跃。",
+      "originalExampleKo": "배송은 배송에 따라 다릅니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": false,
+      "contentHash": "47d0d322fe52ef9063e7ac912ba4c4bab5c12aaad74707f9f197da9efc084e16"
+    },
+    {
+      "id": "hsk6-4309",
+      "word": "进化",
+      "originalMeaningKo": "진화되다",
+      "originalExampleZh": "社会在进化。",
+      "originalExampleKo": "문화 축제.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": false,
+      "contentHash": "724a853ad5ffee13f8728b88b05f2c5bdf4f48c767bb12bf40ce004c47609230"
+    },
+    {
+      "id": "hsk6-4422",
+      "word": "牢",
+      "originalMeaningKo": "감옥; 단단하다, 튼튼하다",
+      "originalExampleZh": "把口袋系牢。",
+      "originalExampleKo": "이불을 열어주세요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "21cfbb3cddfd0b88dd8e57c3b4db394814abd6e1b67707438bb24b697622d6d1"
+    },
+    {
+      "id": "hsk6-4576",
+      "word": "陪同",
+      "originalMeaningKo": "딸리다",
+      "originalExampleZh": "他陪同客人参观。",
+      "originalExampleKo": "그는 한 달에 한 번 회의에 참석합니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "98d13ad2786136f0a1c58ea86ddd348e52d7e11c41834566e8c579260010c08b"
+    },
+    {
+      "id": "hsk6-4664",
+      "word": "清醒",
+      "originalMeaningKo": "맑다",
+      "originalExampleZh": "睡醒后头脑很清醒。",
+      "originalExampleKo": "마음이 편안해지는 데 도움이 됩니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "25e40aaff5fe573e712732ba16b5bda50676738b2bec994a7137dca17cbcbedc"
+    },
+    {
+      "id": "hsk6-4895",
+      "word": "田",
+      "originalMeaningKo": "밭, 논밭",
+      "originalExampleZh": "田里种着小麦。",
+      "originalExampleKo": "아침에 일어나세요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "de3cb5b9eba1a5f6edbdc656c41776fed061923a76024cf812ad2b5fee633149"
+    },
+    {
+      "id": "hsk6-4903",
+      "word": "通道",
+      "originalMeaningKo": "통로",
+      "originalExampleZh": "这条通道很长。",
+      "originalExampleKo": "이 옷은 정말 예쁘네요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "05fcfc75538735e5b7264d8404a57119b660edd60481f04ddba52ae68595f591"
+    },
+    {
+      "id": "hsk6-5050",
+      "word": "小麦",
+      "originalMeaningKo": "밀",
+      "originalExampleZh": "田里种着小麦。",
+      "originalExampleKo": "아침에 일어나세요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "e0999e8c9f93b67531ef40c96ecd98ba4c84b62820a2bcfb231f7f359cd0c2b9"
+    },
+    {
+      "id": "hsk6-5090",
+      "word": "学位",
+      "originalMeaningKo": "학위",
+      "originalExampleZh": "他拿到了硕士学位。",
+      "originalExampleKo": "그는 친구의 부탁을 들어줬다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "19b2b4a9e4dbd78eb783b69b26b90508add19439127034e36cdd9ddb4e2305ac"
+    },
+    {
+      "id": "hsk6-5188",
+      "word": "影子",
+      "originalMeaningKo": "그림자",
+      "originalExampleZh": "树的影子很长。",
+      "originalExampleKo": "할머니의 나이는 너무 오래됐어요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "bae27155de5835868589f6cf918594c6557f0f930ef47785a8f804bde001a4b3"
+    },
+    {
+      "id": "hsk6-5219",
+      "word": "园林",
+      "originalMeaningKo": "동산",
+      "originalExampleZh": "园林里种着各种植物。",
+      "originalExampleKo": "모든 제품에는 다양한 색상이 있습니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "abda77f3d1e81bc4a4d5d4bd63e7736f0b21558cd4f37c38181172dee09ffab2"
+    },
+    {
+      "id": "hsk6-5248",
+      "word": "遭到",
+      "originalMeaningKo": "받다",
+      "originalExampleZh": "他遭到了反对。",
+      "originalExampleKo": "그는 정말 화가 났어요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "ff0a0def16c9d2773645c61352bf6185945e7532caee0e7b71302e0f33cc6185"
+    },
+    {
+      "id": "hsk6-5254",
+      "word": "扎",
+      "originalMeaningKo": "박다",
+      "originalExampleZh": "他把口袋扎紧。",
+      "originalExampleKo": "위치 정보",
+      "sentenceReplaced": true,
+      "pinyinCorrected": true,
+      "contentHash": "be7c0c30cca48b9854436ddedb9b2742114d3048394c6a5923d65b83a868c8c1"
+    },
+    {
+      "id": "hsk6-5319",
+      "word": "至于",
+      "originalMeaningKo": "~에 관해서는, ~에 이르러서는",
+      "originalExampleZh": "至于结果，还不知道。",
+      "originalExampleKo": "그 결과, 가격이 상승했습니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "5dbff8f399f6bffc3f678cabd6b3a7ccc1a7a2644747603fb7c283a7365bb195"
+    }
+  ]
+}

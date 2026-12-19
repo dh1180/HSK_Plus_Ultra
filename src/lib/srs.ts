@@ -33,10 +33,12 @@ function nextForStage(stage: ReviewStage, now: Date): string | null {
 }
 
 export function transitionStage(stage: ReviewStage, answer: StudyAnswer): ReviewStage {
-  if (answer === 'KNOWN') {
+  // A first successful recall still needs a delayed check. Only explicitly
+  // familiar words can skip the review schedule.
+  if (answer === 'LEARNED' && stage === 'NEW') return 'DAY_3';
+  if (answer !== 'RELEARN') {
     switch (stage) {
       case 'NEW':
-        // 처음 본 단어를 이미 안다면 21일 검증까지 통과한 것으로 취급.
         return 'LONG_TERM';
       case 'MIN_30':
         return 'DAY_3';
@@ -79,7 +81,7 @@ export function applyAnswer(
     nextReviewAt: nextForStage(stage, now),
     lastReviewedAt: now.toISOString(),
     seenCount: (previous?.seenCount ?? 0) + 1,
-    knownCount: (previous?.knownCount ?? 0) + (answer === 'KNOWN' ? 1 : 0),
+    knownCount: (previous?.knownCount ?? 0) + (answer === 'RELEARN' ? 0 : 1),
     relearnCount: (previous?.relearnCount ?? 0) + (answer === 'RELEARN' ? 1 : 0),
   };
 }
