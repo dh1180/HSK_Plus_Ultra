@@ -52,6 +52,7 @@ function StudyApp() {
   const [preview, setPreview] = useState<VocabularyWord | null>(null);
   const [previewOrigin, setPreviewOrigin] = useState<'HOME' | 'LEVEL'>('LEVEL');
   const [result, setResult] = useState(emptyResult);
+  const [completedIds, setCompletedIds] = useState<string[]>([]);
 
   const adopt = (next: AppData) => {
     current.current = next;
@@ -160,9 +161,12 @@ function StudyApp() {
     answerLock.current = true;
     const next = answerStudy(current.current, value);
     persist(next.data);
-    setResult(next.result);
     setCardKey(k => k + 1);
-    if (!getStudySession(next.data, s.level)) setMode('SUMMARY');
+    if (!getStudySession(next.data, s.level)) {
+      setResult(next.result);
+      setCompletedIds(s.originalIds);
+      setMode('SUMMARY');
+    }
   };
 
   const restored = (next: AppData) => {
@@ -188,7 +192,7 @@ function StudyApp() {
     <Text accessibilityRole="alert" style={styles.message}>학습 기록을 불러오지 못했습니다. 기존 기록은 보존됩니다.</Text>
     <Pressable accessibilityRole="button" style={styles.button} onPress={() => setLoadAttempt(n => n + 1)}><Text>다시 불러오기</Text></Pressable>
     <Pressable accessibilityRole="button" style={styles.button} onPress={() => setMode('SETTINGS')}><Text>기록 복구 및 백업</Text></Pressable>
-  </> : <ActivityIndicator size="large" />}</SafeAreaView>;
+  </> : <ActivityIndicator size="large" color={COLORS.success} accessibilityLabel="학습 기록 불러오는 중" />}</SafeAreaView>;
 
   const home = mode === 'HOME' || (mode === 'PREVIEW' && previewOrigin === 'HOME');
   const s = home ? data.session ?? Object.values(data.pausedSessions ?? {})[0] : getStudySession(data, selectedLevel);
@@ -210,9 +214,10 @@ function StudyApp() {
     {(mode === 'STUDY' || mode === 'PREVIEW') && word && <StudyScreen cardKey={cardKey} word={word}
       completed={mode === 'PREVIEW' ? 0 : s!.originalIds.length - s!.remainingIds.length}
       total={mode === 'PREVIEW' ? 1 : s!.originalIds.length} accent={LEVEL_META[word.level].accent} progress={data.progress}
-      isRetry={mode === 'STUDY' && !!s?.retryIds.includes(word.id)} readOnly={mode === 'PREVIEW'} onAnswer={answer} onClose={leave} />}
-    {mode === 'SUMMARY' && <SummaryScreen result={result} onDone={leave} />}
-    {(saveError || conflict) && <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.notice}>
+      isRetry={mode === 'STUDY' && !!s?.retryIds.includes(word.id)} readOnly={mode === 'PREVIEW'} onAnswer={answer} onClose={leave}
+      onRetrySave={saveError ? () => persist(current.current) : undefined} />}
+    {mode === 'SUMMARY' && <SummaryScreen result={result} completedIds={completedIds} progress={data.progress} onDone={leave} />}
+    {(saveError || conflict) && mode !== 'STUDY' && mode !== 'PREVIEW' && <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.notice}>
       <Text accessibilityRole="alert" style={styles.warning}>{saveError
         ? '저장하지 못했어요. 앱을 닫기 전에 다시 저장해 주세요.'
         : '다른 탭의 최신 기록을 불러왔어요. 마지막 동작을 다시 시도해 주세요.'}</Text>

@@ -52,6 +52,13 @@ const wait = (fn) => new Promise((resolve,reject) => {
       observer.observe(document.body, {subtree:true, childList:true});
       window.stopSaveObserver = () => observer.disconnect();
     });
+    await button('단어 검색으로 이동').click();
+    await wait(() => page.getByRole('textbox', {name:'단어 검색'}).evaluate(input => document.activeElement === input));
+    await page.getByRole('tab', {name:'학습 0',exact:true}).click();
+    await checkVisible('아직 이 목록에 단어가 없습니다.');
+    await button('전체 단어 보기').click();
+    await button('급수 선택으로 돌아가기').click();
+    await button('HSK 2 바로가기').click();
     await button('10개').click();
     await wait(() => page.evaluate(() => JSON.parse(localStorage.getItem('hsk-plus-ultra:state:v2') || '{}').dailyTarget === 10));
     assert.equal((await heading.boundingBox()).y, top);
@@ -70,7 +77,9 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await button('左边, 뜻 보기').waitFor();
     assert.deepEqual(await page.getByRole('button', {name:/알고 있음/}).boundingBox(), firstKnown, 'Retry must keep the answer buttons in place');
     await page.reload();
-    await checkVisible('0 / 1개 완료 · 1개 남음 · 다시 학습 1개 포함');
+    await checkVisible('1개 남았어요');
+    await checkVisible('0 / 1개 완료');
+    await checkVisible('다시 학습 1개 포함');
     if(process.env.SCREENSHOT_DIR) {
       await fs.mkdir(process.env.SCREENSHOT_DIR,{recursive:true});
       await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'resume-390.png')});
@@ -91,6 +100,11 @@ const wait = (fn) => new Promise((resolve,reject) => {
     assert.equal(stored['hsk1-0001'].stage,'LONG_TERM');
     assert.equal(stored['hsk2-0500'].stage, 'DAY_3');
     assert.equal(stored['hsk2-0500'].seenCount, 2);
+    const dateLabel = await page.evaluate(iso => {
+      const dueDate = new Date(iso);
+      return `${dueDate.getMonth()+1}월 ${dueDate.getDate()}일`;
+    }, stored['hsk2-0500'].nextReviewAt);
+    await checkVisible(dateLabel);
     await page.reload();
     await button('HSK 2 바로가기').click();
     await page.getByRole('tab',{name:'학습 1',exact:true}).click();
@@ -212,7 +226,15 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await button('학습 닫기').click();
     await button('중단한 학습 이어하기').click();
     await button('爱好, 뜻 보기').click();
+    const retryFrame = page.getByTestId('study-card-frame');
+    const beforeRetry = await retryFrame.boundingBox();
+    await page.evaluate(() => { Storage.prototype.setItem = window.originalSetItem; });
+    await button('다시 저장').click();
+    await button('다시 저장').waitFor({state:'hidden'});
+    assert.deepEqual(await retryFrame.boundingBox(), beforeRetry);
+    await page.evaluate(() => { Storage.prototype.setItem = function(){ throw new Error('Simulated storage failure'); }; });
     await page.getByRole('button',{name:/알고 있음/}).click();
+    await checkVisible('모두 장기 기억 단계라 예정된 복습이 없어요.');
     await button('다시 저장').waitFor();
     const summaryHeading = page.getByText('이번 학습 완료', {exact:true});
     const summaryTop = (await summaryHeading.boundingBox()).y;
@@ -226,6 +248,11 @@ const wait = (fn) => new Promise((resolve,reject) => {
     assert.equal(await page.getByRole('textbox',{name:'단어 검색'}).inputValue(), '爱好');
     await button('급수 선택으로 돌아가기').click();
     await button('설정 · 기록 백업').click();
+    const privacy = button('개인정보 안내');
+    await privacy.click();
+    await checkVisible('기기에 저장하는 정보');
+    await privacy.click();
+    await page.getByText('기기에 저장하는 정보',{exact:true}).waitFor({state:'hidden'});
     const backupButton = button('기록 백업 내보내기');
     const backupTop = (await backupButton.boundingBox()).y;
     const downloadPromise = page.waitForEvent('download');
@@ -307,8 +334,17 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await endSession();
     await button('급수 선택으로 돌아가기').click();
     const nav = (name) => page.getByRole('tab',{name,exact:true});
+    await nav('학습 현황').click();
+    await checkVisible('급수별 현황');
     await nav('단어 검색').click();
     const globalSearch = page.getByRole('textbox',{name:'단어 검색'});
+    await globalSearch.evaluate(input => input.scrollIntoView({block:'start'}));
+    const fieldTop = (await globalSearch.boundingBox()).y;
+    await globalSearch.fill('invalid-0000');
+    await checkVisible('검색 결과가 없습니다.');
+    assert.ok(Math.abs((await globalSearch.boundingBox()).y - fieldTop) < 1);
+    await button('검색어 지우기').click();
+    assert.equal(await globalSearch.inputValue(), '');
     await globalSearch.fill('lvyou');
     await row('旅游','미리 보기').click();
     await button('旅游, 뜻 보기').click();
