@@ -1,10 +1,14 @@
-import { VocabularyWord, ProgressMap } from '../types';
+import { VocabularyWord, ProgressMap, WordProgress } from '../types';
 import { isDue } from './srs';
 
 export interface QueueBreakdown {
   words: VocabularyWord[];
   reviewCount: number;
   newCount: number;
+}
+
+export function isStudied(item: WordProgress | undefined): item is WordProgress & { stage: Exclude<WordProgress['stage'], 'NEW'> } {
+  return !!item && item.stage !== 'NEW';
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -39,7 +43,7 @@ export function buildStudyQueue(
       const bTime = bReviewAt ? new Date(bReviewAt).getTime() : Number.MAX_SAFE_INTEGER;
       return aTime - bTime;
     });
-  const unseen = eligible.filter((word) => !progress[word.id] || progress[word.id]?.stage === 'NEW');
+  const unseen = eligible.filter((word) => !isStudied(progress[word.id]));
 
   // 복습이 밀렸다면 오래 기다린 복습을 우선 포함하고,
   // 남는 학습량을 새 단어로 채운다.
@@ -59,7 +63,7 @@ export function buildStudyQueue(
 export function countLevelStats(vocabulary: VocabularyWord[], progress: ProgressMap, now = new Date()) {
   const entries = vocabulary
     .map((word) => progress[word.id])
-    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+    .filter(isStudied);
 
   return {
     studied: entries.length,

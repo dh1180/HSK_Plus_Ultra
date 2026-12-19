@@ -86,3 +86,15 @@ False sentence matches corrected include 存在 (existence, not 存 + 在 for st
 Sense corrections include 及 as a conjunction rather than part of 阿尔及利亚, 其 as a pronoun rather than 其实, and 精神 jīngshen for vitality/vigorous rather than abstract jīngshén. CC-CEDICT was consulted for those readings and senses, 结实 (sturdy jiē shi vs bearing fruit jiē shí), 扎 (tie zā), and 系 (fasten jì). Quoted-headword templates are replaced with actual usage. These are AI editorial judgments, not official example sentences.
 
 The pinned official PDF row 2668 (PDF page 146 / printed page 143) labels 客服 as 形. That original field is retained verbatim. Based on customer service/personnel noun usage, the display adds an explicit editorial POS exception, marked 名词 in Korean with the original adjective classification shown. This is not a publisher-issued erratum. The exception is word/pinyin/source-POS-bound and cannot be silently attached to another word. Its reviewed display value is checked by the release gate in addition to the six-field content hash. References: CC-CEDICT (https://www.mdbg.net/chinese/dictionary?page=cc-cedict) and LEO’s 客户服务 entry showing noun usage and 客服 abbreviation (https://dict.leo.org/pages/addinfo/addInfo.php?aiid=JcwgYw31g1K&lang=ch&lp=chde). No dictionary passages are bundled. Re-import with `--pos data/review/hsk5-second-500-pos-corrections.json --audit data/review/hsk5-second-500-review.json`.
+
+## Context and repeated-sentence review
+
+The 40 entries in `review/context-review.json` supersede the earlier batch decisions for those IDs. The original batch files preserve the review history. The current content hashes are in `review/manifest.json`. This AI editorial pass corrected 23 content errors, refined five additional entries and aligned eight readings for sentences appearing on multiple cards. A second pass clarified four Korean translations involving 达成了协议, 修了二十个学分 and 球星. Retained corpus sentences keep their source IDs and licenses. The replacements for 血, 倒车 and 扎 are project-authored.
+
+The new examples pair [colloquial, standalone 血](https://edu.people.com.cn/n1/2024/1109/c1006-40357341.html) with xiě, [倒车 in the sense of changing vehicles](https://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/202103/W020210329527301787356.pdf#page=71) with dǎochē, and [扎 in the sense of pricking](https://paper.people.com.cn/rmrbhwb/pc/content/202606/13/content_30162764.html) with zhā. The earlier example for tying a bag remains under 紧 with zā. Official metadata and study IDs are unchanged.
+
+After importing the earlier batches, replay this pass from the project root.
+
+```sh
+python scripts/apply-editorial-review.py --input data/review/context-corrections.tsv --pinyin data/review/context-pinyin-corrections.json --expected-count 40 --reviewer Codex --audit data/review/context-review.json
+```

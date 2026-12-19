@@ -14,7 +14,7 @@ CONTENT_KEYS = ['exampleKo', 'examplePinyin', 'exampleZh', 'meaningKo', 'pinyin'
 
 
 def read(path):
-    return json.loads((ROOT / path).read_text())
+    return json.loads((ROOT / path).read_text(encoding='utf-8'))
 
 
 def main():
@@ -37,10 +37,10 @@ def main():
     manifest = read('data/review/manifest.json')
     entries = {entry['id']: entry for entry in manifest['entries']}
     audit_path = ROOT / args.audit
-    prior_audit = {entry['id']: entry for entry in json.loads(audit_path.read_text())['entries']} if audit_path.exists() else {}
+    prior_audit = {entry['id']: entry for entry in read(audit_path)['entries']} if audit_path.exists() else {}
     audit = []
     seen = set()
-    for line in (ROOT / args.input).read_text().splitlines():
+    for line in (ROOT / args.input).read_text(encoding='utf-8').splitlines():
         fields = line.split('\t')
         if len(fields) not in (3, 5):
             raise ValueError(f'Expected 3 or 5 columns: {line}')
@@ -105,7 +105,7 @@ def main():
     # Nothing is published until every import row has passed the integrity checks above.
     for path, data in [('src/data/content-overrides.json', overrides), ('data/review/manifest.json', manifest),
                        (args.audit, {'reviewedCount': len(audit), 'reviewType': 'AI editorial', 'entries': audit})]:
-        (ROOT / path).write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+        (ROOT / path).write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'importedReviewedRows': len(audit), 'totalReviewedRows': len(entries),
                       'replacedSentences': sum(e['sentenceReplaced'] for e in audit),
                       'correctedPinyin': sum(e['pinyinCorrected'] for e in audit)}, ensure_ascii=False))
