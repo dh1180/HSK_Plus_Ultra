@@ -1,6 +1,7 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text } from '../components/Text';
 import { Icon, PrimaryAction, useStudyClock } from '../components/StudyControls';
 import { StudyPanda } from '../components/StudyPanda';
 import { ProgressMap, StudySessionResult } from '../types';
@@ -25,6 +26,9 @@ function dateLabel(due: Date, now: Date) {
 export function SummaryScreen({ result, completedIds, progress, onDone }: Props) {
   const { width, height, fontScale } = useWindowDimensions();
   const compact = height < 680 || width / fontScale < 340;
+  // The save warning can take space below this scroll view. Keep the heading
+  // anchored to the window even when the warning disappears after a retry.
+  const inset = Math.min(130, Math.max(20, (height - 660 * fontScale) / 2));
   const now = useStudyClock();
   // Count words, not attempts. A correct retry keeps its original due date.
   const dates = completedIds.flatMap(id => {
@@ -39,11 +43,11 @@ export function SummaryScreen({ result, completedIds, progress, onDone }: Props)
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={[styles.page, compact && styles.compact]}>
+      <ScrollView contentContainerStyle={[styles.page, compact ? styles.compact : { paddingTop: inset }]}>
         <View style={styles.header}>
-          <StudyPanda size={compact ? 90 : 136} finished />
+          <StudyPanda size={compact ? 88 : 152} finished />
           <Text accessibilityRole="header" style={styles.title}>이번 학습 완료</Text>
-          <Text style={styles.subtitle}>단어 {result.total}개에 총 {result.known + result.relearn}번 응답했어요.</Text>
+          <Text style={styles.subtitle}>{result.relearn ? '다시 학습한 단어까지 모두 마쳤어요.' : '단어 ' + result.total + '개를 한 번에 마쳤어요.'}</Text>
         </View>
         <View style={styles.card}>
           <Stat label="학습한 단어" value={result.total} />
@@ -65,7 +69,7 @@ export function SummaryScreen({ result, completedIds, progress, onDone }: Props)
           ))}
           {!dates.length && <Text style={styles.label}>모두 장기 기억 단계라 예정된 복습이 없어요.</Text>}
         </View>
-        <PrimaryAction label="돌아가기" onPress={onDone} />
+        <PrimaryAction paper label="돌아가기" onPress={onDone} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -82,17 +86,17 @@ function Stat({ label, value, unit = '개' }: { label: string; value: number; un
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  page: { width: '100%', maxWidth: 600, alignSelf: 'center', padding: 20, paddingBottom: 30, gap: 18 },
+  page: { width: '100%', maxWidth: 540, alignSelf: 'center', padding: 20, paddingBottom: 32, gap: 18 },
   compact: { padding: 13, gap: 12 },
   header: { alignItems: 'center', paddingBottom: 6, gap: 6 },
-  title: { textAlign: 'center', fontSize: 26, fontWeight: '800', color: COLORS.text, letterSpacing: -0.5 },
-  subtitle: { textAlign: 'center', fontSize: 14, color: COLORS.subtext },
-  card: { padding: 18, gap: 12, borderRadius: 18, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.line },
+  title: { textAlign: 'center', fontSize: 28, fontWeight: '800', color: COLORS.text, letterSpacing: -1.1 },
+  subtitle: { textAlign: 'center', fontSize: 15, lineHeight: 22, color: COLORS.subtext },
+  card: { padding: 20, gap: 12, borderRadius: 20, backgroundColor: COLORS.surface },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'space-between' },
   label: { flexShrink: 1, color: COLORS.subtext, fontSize: 15, lineHeight: 22 },
   value: { fontWeight: '800', color: COLORS.ink, fontSize: 17 },
   divider: { height: 1, backgroundColor: COLORS.line },
-  schedule: { backgroundColor: COLORS.mintSoft, borderRadius: 18, padding: 18, gap: 10 },
+  schedule: { backgroundColor: COLORS.mintSoft, borderRadius: 20, padding: 20, gap: 10 },
   caption: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   heading: { color: COLORS.ink, fontSize: 16, fontWeight: '800', flexShrink: 1 },
 });

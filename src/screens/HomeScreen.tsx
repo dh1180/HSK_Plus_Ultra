@@ -1,9 +1,12 @@
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle } from 'react-native-svg';
+import { Text } from '../components/Text';
+import { Foothills, Wordmark } from '../components/Jacket';
 import { StudyPanda } from '../components/StudyPanda';
-import { chinese, hero, Icon, LevelMark, PrimaryAction, Tabs, useStudyClock } from '../components/StudyControls';
+import { LevelBook } from '../components/LevelBook';
+import { Icon, PrimaryAction, Tabs, useStudyClock } from '../components/StudyControls';
+import { ProgressOverview } from '../components/ProgressOverview';
 import { WordList } from '../components/WordList';
 import { getLevelVocabulary, VOCABULARY } from '../data/vocabulary';
 import { AppData, getStudySession } from '../lib/state';
@@ -16,6 +19,7 @@ export type HomeTab = 'home' | 'search' | 'stats';
 interface Props {
   data: AppData;
   resumeCard: React.ReactNode;
+  onStart: (level: HskLevel) => void;
   onSelectLevel: (level: HskLevel) => void;
   onReview: (level: HskLevel) => void;
   onSettings: () => void;
@@ -31,17 +35,18 @@ const vocabulary = levels.map(level => ({ level, words: getLevelVocabulary(level
 
 function getCards(data: AppData, now: Date) {
   return vocabulary.map(({ level, words }) => {
-    let unseen = 0, lastReviewed = 0;
+    let unseen = 0, lastReviewed = 0, firstDue = Infinity;
     for (const word of words) {
       const item = data.progress[word.id];
       if (item && isStudied(item)) {
+        if (item.nextReviewAt) firstDue = Math.min(firstDue, Date.parse(item.nextReviewAt));
         lastReviewed = Math.max(lastReviewed, Date.parse(item.lastReviewedAt) || 0);
       } else if (word.meaningStatus !== 'dictionary-draft') {
         unseen++;
       }
     }
     return {
-      level, total: words.length, lastReviewed, unseen,
+      level, total: words.length, lastReviewed, unseen, firstDue,
       remaining: getStudySession(data, level)?.remainingIds.length ?? 0,
       ...countLevelStats(words, data.progress, now),
     };
@@ -49,177 +54,144 @@ function getCards(data: AppData, now: Date) {
 }
 
 export function HomeScreen({
-  data, resumeCard, onSelectLevel, onReview, onSettings, onPreview,
+  data, resumeCard, onStart, onSelectLevel, onReview, onSettings, onPreview,
   tab, onTabChange, query, onQueryChange,
 }: Props) {
   const now = useStudyClock();
   const { width, height, fontScale } = useWindowDimensions();
-  const compact = height / fontScale < 470 || width / fontScale < 300;
+  const available = Math.min(width, 880) / fontScale;
+  const tiny = available < 305;
+  const narrow = available < 365;
   const short = height / fontScale < 255;
-  const available = Math.min(width, 840) / fontScale;
-  const wide = available >= 700 && width > height;
-  const columns = available < 315 ? 1 : available >= 700 ? 3 : 2;
+  const wide = available >= 690;
+  const tablet = width >= 700;
+  const upright = wide && height >= 880;
   const cards = useMemo(() => getCards(data, now), [data, now]);
-  const studied = cards.reduce((total, card) => total + card.studied, 0);
-  const due = cards.reduce((total, card) => total + card.due, 0);
-  const longTerm = cards.reduce((total, card) => total + card.longTerm, 0);
 
-  // A paused session takes precedence. Otherwise prefer due reviews, then
-  // the most recently studied level with new words, then the next available level.
-  const review = cards.filter(card => card.due > 0 && !card.remaining).sort((a, b) => b.due - a.due)[0];
-  const next = cards.filter(card => card.unseen && !card.remaining).sort((a, b) => b.lastReviewed - a.lastReviewed)[0];
-  const button = review
-    ? `HSK ${review.level} 복습만 ${Math.min(data.dailyTarget, review.due)}개 시작`
-    : next ? `HSK ${next.level} 시작하기` : '단어 찾아 복습하기';
+  // Follow the same priority order as the queue. Starting here skips setup.
+  const review = cards.filter(c => c.due && !c.remaining).sort((a, b) => b.due - a.due)[0];
+  const next = cards.filter(c => c.unseen && !c.remaining).sort((a, b) => b.lastReviewed - a.lastReviewed)[0];
+  const plan = review ?? next;
+  const count = Math.min(data.dailyTarget, review ? review.due : next?.unseen ?? 0);
+  const firstDue = Math.min(...cards.map(c => c.firstDue));
+  const action = review ? `HSK ${review.level} 복습만 ${count}개 시작`
+    : next ? `HSK ${next.level} 시작하기` : '단어 찾아보기';
   const start = () => {
     if (review) onReview(review.level);
-    else if (next) onSelectLevel(next.level);
+    else if (next) onStart(next.level);
     else onTabChange('search');
   };
-
   const nav = (
-    <View style={styles.nav}>
+    <SafeAreaView edges={['bottom']} style={styles.nav}>
       <View style={styles.navContent}>
-        <Tabs<HomeTab>
-          navigation
-          label="메인 메뉴"
-          selected={tab}
-          onChange={onTabChange}
-          items={[
-            { id: 'home', label: '홈', icon: 'home' },
-            { id: 'search', label: '단어 검색', icon: 'search' },
-            { id: 'stats', label: '학습 현황', icon: 'stats' },
-          ]}
-        />
+        <Tabs<HomeTab> navigation label="메인 메뉴" selected={tab} onChange={onTabChange} items={[
+          { id: 'home', label: '홈', icon: 'home' },
+          { id: 'search', label: '단어 검색', icon: 'search' },
+          { id: 'stats', label: '학습 현황', icon: 'stats' },
+        ]} />
+      </View>
+    </SafeAreaView>
+  );
+
+  const main = tab === 'home';
+  const gutter = width < 360 ? 16 : tablet ? 32 : 22;
+  const header = (
+    <View style={[styles.header, narrow && styles.tightHeader]}>
+      {main ? <Wordmark small={width < 265} /> : (
+        <Text accessibilityRole="header" style={styles.heading}>{tab === 'search' ? '단어 검색' : '학습 현황'}</Text>
+      )}
+      <Pressable accessibilityRole="button" accessibilityLabel="설정 · 기록 백업" onPress={onSettings}
+        style={({ pressed }) => [styles.settings, pressed && styles.pressed]}>
+        <Icon name="settings" size={23} color={COLORS.ink} />
+      </Pressable>
+    </View>
+  );
+  const size = wide ? 212 : tiny ? 0 : Math.round(Math.min(202, width * (narrow ? 0.40 : 0.425)));
+  const recommended = (
+    <View style={[styles.plan, wide && styles.widePlan]}>
+      <View style={styles.planRow}>
+        <View style={styles.planCopy}>
+          <Text style={styles.kicker}>{plan ? `HSK ${plan.level}급  ·  오늘의 ${review ? '복습' : '학습'}` : 'HSK 1–6급'}</Text>
+          <Text accessibilityRole="header" style={[styles.planTitle, narrow && styles.smallTitle, wide && styles.largeTitle]}>
+            {plan ? `${review ? '복습 단어' : '새 단어'} ${count}개` : '모두 익혔어요'}
+          </Text>
+          {review && review.due > count && <Text style={styles.helper}>지금 복습할 단어 {review.due.toLocaleString()}개</Text>}
+          {!plan && <Text style={styles.helper}>{Number.isFinite(firstDue)
+            ? '다음 복습  ' + new Date(firstDue).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })
+            : '단어장에서 다시 볼 단어를 찾아보세요.'}</Text>}
+        </View>
+        {size > 0 && <View style={styles.art}><StudyPanda size={size} finished={!plan} /></View>}
+      </View>
+      <View style={wide && styles.quickAction}>
+        <PrimaryAction label={review ? '복습 시작하기' : next ? '학습 시작하기' : '단어 찾아보기'}
+          accessibilityLabel={action} onPress={start} />
       </View>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
-        <View style={[styles.page, (compact || width < 365) && styles.smallPage]}>
-          <View style={[styles.header, compact && styles.shortHeader]}>
-            {tab === 'home' && (
-              <View style={styles.logo} aria-hidden>
-                <Text {...chinese} allowFontScaling={false} style={styles.logoText}>汉</Text>
-              </View>
-            )}
-            <Text accessibilityRole="header" accessibilityLabel={tab === 'home' ? 'HSK Plus Ultra' : undefined} style={styles.brand}>
-              {tab === 'search' ? '단어 검색' : tab === 'stats' ? '학습 현황' : width / fontScale < 285 ? 'HSK' : 'HSK Plus Ultra'}
-            </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="설정 · 기록 백업" onPress={onSettings} style={({ pressed }) => [styles.settings, pressed && styles.pressed]}>
-              <Icon name="settings" size={22} color={COLORS.ink} />
-            </Pressable>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, main && styles.top]}>
+      <ScrollView key={tab} style={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {main ? (
+          <View style={styles.cover}>
+            <Foothills />
+            <View style={[styles.page, { paddingHorizontal: gutter }]}>
+              {header}
+              {resumeCard || recommended}
+            </View>
           </View>
-
-          {tab === 'home' && (resumeCard || (
-            <View style={[hero.card, compact && hero.compact, wide && styles.widePlan]}>
-              <View style={styles.plan}>
-                <View style={styles.planCopy}>
-                  <View style={styles.line}>
-                    <Icon name={review ? 'repeat' : 'book'} color={COLORS.mint} size={17} />
-                    <Text style={[hero.kicker, styles.shrink]}>{review ? '오늘의 복습' : next ? '오늘의 학습' : '학습 현황'}</Text>
-                  </View>
-                  <Text accessibilityRole="header" style={[hero.title, (compact || available < 360) && styles.shortTitle]}>
-                    {review ? `복습 대기 ${due.toLocaleString()}개` : next ? `새 단어 ${Math.min(next.unseen, data.dailyTarget)}개` : '새 단어 학습 완료'}
-                  </Text>
-                  {review && due > review.due && <Text style={hero.detail}>{review.level}급부터 복습해요.</Text>}
-                  {!review && !next && <Text style={hero.detail}>단어 검색에서 예문을 다시 볼 수 있어요.</Text>}
-                </View>
-                {available >= 310 && <StudyPanda size={compact || available < 360 ? 92 : wide ? 135 : available >= 600 ? 174 : 120} />}
+        ) : null}
+        <View style={[styles.body, main && styles.shelf]}>
+          <View style={[styles.page, { paddingHorizontal: gutter }]}>
+            {!main && header}
+            {tab === 'search' ? (
+              <View style={{ minHeight: height }}>
+                <WordList words={VOCABULARY} title="전체 급수" progress={data.progress} query={query}
+                  onChangeQuery={onQueryChange} preview allLevels onSelect={onPreview}
+                  note="미리 본 단어는 학습 기록에 남지 않아요." />
               </View>
-              <View style={wide && styles.wideAction}><PrimaryAction label={button} onPress={start} /></View>
-            </View>
-          ))}
-
-          {tab === 'search' ? (
-            <View style={{ minHeight: Math.max(height - 60, 1) }}>
-              <WordList words={VOCABULARY} title="전체 급수" progress={data.progress} query={query}
-                onChangeQuery={onQueryChange} preview allLevels onSelect={onPreview}
-                note="미리 본 단어는 학습 기록에 남지 않아요." />
-            </View>
-          ) : (
-            <>
-              {tab === 'stats' && (
-                <View style={[hero.card, compact && hero.compact]}>
-                  <View style={styles.overview}>
-                    <View style={styles.planCopy}>
-                      <Text style={hero.kicker}>학습한 단어</Text>
-                      <View style={styles.baseline}>
-                        <Text accessibilityRole="header" style={hero.title}>{studied.toLocaleString()}개</Text>
-                        <Text style={hero.detail}>/ {VOCABULARY.length.toLocaleString()}개</Text>
-                      </View>
-                    </View>
-                    <ProgressRing fraction={studied / VOCABULARY.length} />
-                  </View>
-                  <View style={styles.metrics}>
-                    <View style={[styles.metric, available < 275 && styles.fullMetric]}>
-                      <View style={styles.line}>
-                        <Icon name="star" color={COLORS.yellow} size={16} />
-                        <Text style={[hero.detail, styles.shrink]}>장기 기억</Text>
-                      </View>
-                      <Text style={styles.metricNumber}>{longTerm.toLocaleString()}개</Text>
-                    </View>
-                    <View style={[styles.metric, available < 275 && styles.fullMetric]}>
-                      <View style={styles.line}>
-                        <Icon name="clock" color={COLORS.mint} size={16} />
-                        <Text style={[hero.detail, styles.shrink]}>복습 대기</Text>
-                      </View>
-                      <Text style={styles.metricNumber}>{due.toLocaleString()}개</Text>
-                    </View>
-                  </View>
+            ) : tab === 'stats' ? (
+              <ProgressOverview levels={cards} onSelect={onSelectLevel} />
+            ) : (
+              <>
+                <View style={styles.section}>
+                  <Text accessibilityRole="header" style={styles.shelfTitle}>급수별 단어장</Text>
+                  <Text style={styles.meta}>HSK 3.0  ·  {VOCABULARY.length.toLocaleString()}개</Text>
                 </View>
-              )}
-              <View style={styles.section}>
-                <Text accessibilityRole="header" style={styles.heading}>{tab === 'home' ? '급수별 학습' : '급수별 현황'}</Text>
-                <Text style={styles.caption}>{tab === 'home' ? 'HSK 3.0' : '학습한 단어 / 전체'}</Text>
-              </View>
-              <View style={styles.grid}>
-                {cards.map(card => {
-                  const { level, total, studied, remaining, due, longTerm, unseen } = card;
-                  const stats = tab === 'stats';
-                  const cols = stats ? (wide ? 2 : 1) : columns;
-                  const status = remaining ? `이어서 ${remaining}개` : due ? `복습 대기 ${due.toLocaleString()}개` : unseen ? `새 단어 ${unseen.toLocaleString()}개` : '새 단어 완료';
-                  const tight = available < 365;
-                  const active = remaining > 0;
-                  return (
-                    <Pressable key={level} accessibilityRole="button" accessibilityLabel={`HSK ${level} 바로가기`}
-                      accessibilityHint={`${status}, 학습 ${studied}개, 장기 기억 ${longTerm}개`}
-                      onPress={() => onSelectLevel(level)}
-                      style={({ pressed }) => [
-                        styles.cell, { flexBasis: cols === 1 ? '100%' : cols === 2 ? '48.5%' : '32%' },
-                        tight && styles.smallCell, available >= 680 && !wide && !stats && styles.tabletCell, active && styles.current, pressed && styles.pressed,
-                      ]}>
-                      <View style={styles.cellTitle}>
-                        <LevelMark level={level} size={tight ? 28 : available >= 680 && !wide ? 46 : 35} />
-                        <Text style={[styles.level, tight && styles.tightLevel]}>HSK {level}</Text>
-                        {stats && available >= 290 && <Text style={styles.value}>{studied.toLocaleString()} / {total.toLocaleString()}</Text>}
-                        <Icon name="right" color={active ? COLORS.success : COLORS.subtext} size={16} />
-                      </View>
-                      {stats && available < 290 && <Text style={styles.value}>{studied.toLocaleString()} / {total.toLocaleString()}</Text>}
-                      {stats ? (
-                        <>
-                          <View style={styles.track}>
-                            <View style={[styles.fill, { width: `${studied / total * 100}%`, backgroundColor: LEVEL_META[level].accent }]} />
-                          </View>
-                          <View style={styles.breakdown}>
-                            <Text style={styles.caption}>장기 기억 {longTerm.toLocaleString()}개</Text>
-                            <Text style={[styles.caption, due > 0 && styles.important]}>복습 대기 {due.toLocaleString()}개</Text>
-                          </View>
-                        </>
-                      ) : (
-                        <View style={styles.line}>
-                          {(active || due > 0) && <Icon name={active ? 'clock' : 'repeat'} size={15} color={COLORS.success} />}
-                          <Text style={[styles.caption, styles.shrink, (active || due > 0) && styles.important]}>{status}</Text>
+                <View style={styles.grid}>
+                  {cards.map(({ level, remaining, due, studied, total, unseen }) => {
+                    const label = remaining ? `이어서 ${remaining}개` : due ? `복습 ${due.toLocaleString()}개` :
+                      unseen ? `${total.toLocaleString()}단어` : '학습 완료';
+                    const current = !!remaining;
+                    const tight = narrow && !tiny;
+                    return (
+                      <Pressable key={level} accessibilityRole="button" accessibilityLabel={`HSK ${level} 바로가기`}
+                        accessibilityHint={`${label}, ${total}개 중 ${studied}개 학습`}
+                        onPress={() => onSelectLevel(level)}
+                        style={({ pressed }) => [
+                          styles.cell, { flexBasis: tiny ? '100%' : wide ? '32%' : '48.5%' },
+                          tight && styles.tightCell, wide && styles.largeCell, upright && styles.upright,
+                          current && styles.current, pressed && styles.pressed,
+                        ]}>
+                        <LevelBook level={level} size={upright ? 92 : wide ? 57 : tight ? 35 : 44} />
+                        <View style={upright ? styles.centered : styles.spine}>
+                          <Text style={[styles.level, tight && styles.tightLevel]}>HSK {level}급</Text>
+                          <Text style={[styles.meta, tight && styles.tightMeta, (current || due > 0) && styles.active]}>
+                            {label}
+                          </Text>
+                          {studied > 0 && (
+                            <View style={[styles.track, upright && { width: 95 }]}>
+                              <View style={[styles.fill, { width: `${studied / total * 100}%`, backgroundColor: LEVEL_META[level].accent }]} />
+                            </View>
+                          )}
                         </View>
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
-          )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>
+            )}
+          </View>
         </View>
         {short && nav}
       </ScrollView>
@@ -228,67 +200,49 @@ export function HomeScreen({
   );
 }
 
-function ProgressRing({ fraction }: { fraction: number }) {
-  // Never round an unfinished vocabulary up to 100%.
-  const value = fraction > 0 && fraction < 0.001 ? '<0.1' : (Math.floor(fraction * 1000) / 10).toString();
-  const length = 2 * Math.PI * 35;
-  return (
-    <View style={styles.ring} accessible accessibilityLabel={`전체 학습률 ${value}%`}>
-      <Svg viewBox="0 0 80 80" width={80} height={80}>
-        <Circle cx={40} cy={40} r={35} fill="none" stroke="#42635D" strokeWidth={7} />
-        {fraction > 0 && (
-          <Circle cx={40} cy={40} r={35} fill="none" stroke={COLORS.yellow} strokeWidth={7}
-            strokeDasharray={[length, length]} strokeDashoffset={length * (1 - fraction)} transform="rotate(-90 40 40)" />
-        )}
-      </Svg>
-      <Text maxFontSizeMultiplier={1.2} style={styles.percent}>{value}%</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { alignItems: 'center' },
-  page: { width: '100%', maxWidth: 840, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
-  smallPage: { paddingHorizontal: 13, paddingTop: 5 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14, minHeight: 44 },
-  shortHeader: { marginBottom: 5, gap: 8 },
-  logo: { width: 35, height: 35, borderRadius: 11, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.yellow, transform: [{ rotate: '-6deg' }] },
-  logoText: { fontSize: 21, color: COLORS.ink, fontWeight: '900', includeFontPadding: false },
-  brand: { flex: 1, fontSize: 21, letterSpacing: -0.6, fontWeight: '800', color: COLORS.text },
-  settings: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center', marginRight: -7 },
-  plan: { flexDirection: 'row', alignItems: 'center', flexGrow: 1, gap: 6 },
-  planCopy: { flexGrow: 1, flexShrink: 1, gap: 8 },
-  shrink: { flexShrink: 1 },
-  shortTitle: { fontSize: 21 },
-  widePlan: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 28, gap: 32 },
-  wideAction: { width: '38%' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  overview: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
-  baseline: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 7 },
-  ring: { width: 80, height: 80, alignItems: 'center', justifyContent: 'center' },
-  percent: { position: 'absolute', color: COLORS.surface, fontSize: 15, fontWeight: '800' },
-  metrics: { borderTopWidth: 1, borderTopColor: '#42635D', paddingTop: 14, flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  metric: { flexGrow: 1, flexBasis: '46%', minWidth: 96, gap: 4 },
-  fullMetric: { flexBasis: '100%' },
-  metricNumber: { fontSize: 19, fontWeight: '800', color: COLORS.surface },
-  section: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 25, marginBottom: 12 },
-  heading: { color: COLORS.text, fontSize: 19, letterSpacing: -0.4, fontWeight: '800' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 11 },
-  cell: { padding: 15, gap: 11, borderRadius: 18, borderWidth: 1, borderColor: COLORS.line, backgroundColor: COLORS.surface },
-  smallCell: { padding: 11, gap: 8 },
-  tabletCell: { gap: 21, padding: 22 },
-  current: { backgroundColor: COLORS.mintSoft, borderColor: '#76B79E' },
-  cellTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  level: { flex: 1, color: COLORS.text, fontSize: 17, fontWeight: '800' },
+  top: { backgroundColor: COLORS.yellow },
+  scroll: { flex: 1, backgroundColor: COLORS.background },
+  page: { width: '100%', maxWidth: 880, alignSelf: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 68, gap: 10 },
+  tightHeader: { minHeight: 58 },
+  settings: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -9 },
+  heading: { flex: 1, color: COLORS.ink, fontWeight: '800', fontSize: 25, letterSpacing: -0.9 },
+  cover: { backgroundColor: COLORS.yellow, paddingBottom: 54, overflow: 'hidden' },
+  plan: { gap: 11, paddingTop: 5 },
+  widePlan: { flexDirection: 'row', gap: 32, alignItems: 'center', paddingTop: 0 },
+  planRow: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', minHeight: 105 },
+  planCopy: { flex: 1, gap: 7, paddingVertical: 10 },
+  art: { marginRight: -7 },
+  kicker: { fontWeight: '600', color: '#51421A', fontSize: 15 },
+  planTitle: { color: COLORS.ink, fontSize: 32, fontWeight: '800', letterSpacing: -1.4 },
+  smallTitle: { fontSize: 25, letterSpacing: -0.9 },
+  largeTitle: { fontSize: 39 },
+  helper: { fontSize: 14, color: '#51421A', lineHeight: 20 },
+  quickAction: { width: '32%' },
+  body: { backgroundColor: COLORS.background, paddingBottom: 30 },
+  shelf: { marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 25 },
+  section: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 15 },
+  shelfTitle: { color: COLORS.text, fontWeight: '800', fontSize: 20, letterSpacing: -0.7 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  cell: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.surface, gap: 12, minHeight: 97,
+    borderWidth: 1, borderColor: '#EDECE5', paddingHorizontal: 13, paddingVertical: 15, borderRadius: 18,
+    boxShadow: '0 2px 4px rgba(49, 47, 30, 0.04)' },
+  tightCell: { paddingHorizontal: 10, paddingVertical: 12, minHeight: 79, gap: 9 },
+  largeCell: { minHeight: 117, paddingHorizontal: 20, gap: 18 },
+  current: { borderColor: '#CBA237', backgroundColor: '#FFF9E4' },
+  upright: { flexDirection: 'column', justifyContent: 'center', minHeight: 225, gap: 16, paddingVertical: 22 },
+  centered: { alignItems: 'center', gap: 5 },
+  spine: { flex: 1, gap: 5 },
+  level: { fontSize: 17, color: COLORS.ink, letterSpacing: -0.47, fontWeight: '800' },
   tightLevel: { fontSize: 15 },
-  caption: { color: COLORS.subtext, fontSize: 13, lineHeight: 19 },
-  important: { color: COLORS.success, fontWeight: '700' },
-  value: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
-  breakdown: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 },
-  track: { height: 6, borderRadius: 5, overflow: 'hidden', backgroundColor: COLORS.line },
-  fill: { height: '100%', borderRadius: 5 },
-  nav: { width: '100%', alignItems: 'center', borderTopWidth: 1, borderTopColor: COLORS.line, backgroundColor: COLORS.surface },
-  navContent: { width: '100%', maxWidth: 840 },
+  meta: { color: COLORS.subtext, fontSize: 13, fontWeight: '500' },
+  tightMeta: { fontSize: 12 },
+  active: { color: COLORS.success, fontWeight: '700' },
+  track: { backgroundColor: '#EAE9E3', height: 4, borderRadius: 3, overflow: 'hidden', marginTop: 2, maxWidth: 100 },
+  fill: { height: 4, borderRadius: 3 },
+  nav: { width: '100%', borderTopWidth: 1, borderTopColor: COLORS.line, backgroundColor: COLORS.surface },
+  navContent: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   pressed: { opacity: 0.7 },
 });

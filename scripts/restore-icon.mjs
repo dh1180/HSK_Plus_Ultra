@@ -1,17 +1,12 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
+import { tsImport } from 'tsx/esm/api';
 
-const root = process.cwd();
-const source = path.join(root, 'assets', 'icon.svg');
-const target = path.join(root, 'assets', 'icon.png');
-
-fs.mkdirSync(path.dirname(target), { recursive: true });
-
-await sharp(source)
-  .resize(1024, 1024)
-  .png({ compressionLevel: 6, adaptiveFiltering: false })
-  .toFile(target);
-
-const { size = 0 } = fs.statSync(target);
-console.log(`Generated app icon: ${target} (${size} bytes)`);
+const { launcher } = await tsImport('../src/panda.ts', import.meta.url);
+await mkdir('assets', { recursive: true });
+const store = launcher('store');
+await writeFile('assets/icon.svg', store + '\n');
+for (const [name, master] of [['icon', store], ['foreground', launcher('adaptive')], ['splash', launcher('splash')]]) {
+  await sharp(Buffer.from(master)).resize(1024).png({ compressionLevel: 9 }).toFile('assets/' + name + '.png');
+}
+console.log('Generated store icon, launcher foreground and splash art.');

@@ -1,10 +1,12 @@
 import React, { useRef, useState } from 'react';
 import {
-  ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import appConfig from '../../app.json';
+import licenses from '../../assets/fonts/licenses.json';
 import { Icon, type IconName } from '../components/Icon';
+import { Text } from '../components/Text';
 import { VOCABULARY } from '../data/vocabulary';
 import { exportFile, importFile } from '../lib/backup-files';
 import { AppData, parseBackup, serializeBackup } from '../lib/state';
@@ -43,6 +45,47 @@ const repository = 'https://github.com/dh1180/HSK_Plus_Ultra';
 const summary = (data: AppData) =>
   `학습한 단어 ${Object.values(data.progress).filter(isStudied).length}개 · 한 번에 ${data.dailyTarget}개`;
 
+const typefaces = [
+  { name: 'Pretendard', credit: '한국어와 병음에 Kil Hyung-jin의 Pretendard를 사용합니다.', license: licenses.pretendard },
+  { name: 'HanStudy', credit: '중국어 간체에 사용하는 HanStudy는 Adobe의 Noto Sans SC에서 학습에 필요한 글자를 추려 만든 글꼴입니다.', license: licenses.hanStudy },
+] as const;
+
+function FontLicenses({ onClose }: { onClose: () => void }) {
+  const { fontScale } = useWindowDimensions();
+  const [selected, setSelected] = useState<typeof typefaces[number]>(typefaces[0]);
+  return <Modal visible onRequestClose={onClose} animationType="fade">
+    <SafeAreaView style={styles.safe}>
+      <View accessibilityViewIsModal style={styles.licensePage}>
+        <View style={styles.header}>
+          <Text accessibilityRole="header" style={styles.licenseTitle}>글꼴 라이선스</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="글꼴 라이선스 닫기" onPress={onClose}
+            style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}>
+            <Icon name="close" color={COLORS.ink} size={23} />
+          </Pressable>
+        </View>
+        <View accessibilityRole="tablist" accessibilityLabel="글꼴 선택" style={styles.tabs}>
+          {typefaces.map(face => <Pressable
+            key={face.name}
+            accessibilityRole="tab"
+            accessibilityLabel={face.name}
+            accessibilityState={{ selected: selected === face }}
+            onPress={() => setSelected(face)}
+            style={({ pressed }) => [
+              styles.tab, { flexBasis: 106 * fontScale }, selected === face && styles.selectedTab, pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.tabLabel}>{face.name}</Text>
+          </Pressable>)}
+        </View>
+        <ScrollView key={selected.name} contentContainerStyle={styles.licenseContent}>
+          <Text style={styles.body}>{selected.credit}</Text>
+          <Text selectable lang="en" accessibilityLanguage="en" style={styles.license}>{selected.license}</Text>
+        </ScrollView>
+      </View>
+    </SafeAreaView>
+  </Modal>;
+}
+
 interface RowProps {
   icon: IconName;
   label: string;
@@ -69,9 +112,9 @@ function Row({ icon, label, disabled, loading, danger, external, onPress, childr
       onPress={toggle ? () => setExpanded(value => !value) : onPress}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed, disabled && !loading && styles.disabled]}
     >
-      {loading ? <ActivityIndicator accessibilityLabel="처리 중" color={COLORS.success} /> :
-        <Icon name={icon} size={21} color={danger ? COLORS.danger : COLORS.success} />}
-      <Text style={[styles.rowLabel, danger && styles.danger]}>{label}</Text>
+      {loading ? <ActivityIndicator accessibilityLabel="처리 중" color={COLORS.ink} /> :
+        <Icon name={icon} size={20} color={danger ? COLORS.danger : COLORS.ink} />}
+      <Text textBreakStrategy="balanced" style={[styles.rowLabel, danger && styles.danger]}>{label}</Text>
       <Icon name={trailing} color={COLORS.subtext} size={17} />
     </Pressable>
     {expanded && <View style={styles.details}>{children}</View>}
@@ -85,12 +128,15 @@ function Detail({ heading, children }: React.PropsWithChildren<{ heading: string
   </View>;
 }
 
-function Notice({ feedback }: { feedback: Feedback }) {
+function Notice({ feedback, hint, minHeight }: { feedback?: Feedback | null; hint?: string; minHeight?: number }) {
   return (
-    <View style={[styles.note, feedback.error ? styles.errorNote : styles.successNote]}>
-      <Icon name={feedback.error ? 'alert' : 'check'} size={18} color={feedback.error ? COLORS.danger : COLORS.success} />
-      <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
-        style={[styles.body, styles.flex, feedback.error ? styles.danger : styles.success]}>{feedback.text}</Text>
+    <View style={[styles.note, { minHeight }, feedback && (feedback.error ? styles.errorNote : styles.successNote)]}>
+      <Icon name={!feedback ? 'info' : feedback.error ? 'alert' : 'check'} size={18}
+        color={!feedback ? COLORS.subtext : feedback.error ? COLORS.danger : COLORS.success} />
+      <Text accessibilityRole={feedback ? 'alert' : undefined} accessibilityLiveRegion="polite"
+        style={[styles.body, styles.flex, feedback && (feedback.error ? styles.danger : styles.success)]}>
+        {feedback?.text ?? hint}
+      </Text>
     </View>
   );
 }
@@ -120,17 +166,21 @@ function Action({ label, onPress, disabled, loading, variant = 'primary', icon }
     >
       {loading ? <ActivityIndicator color={color} accessibilityLabel="처리 중" /> :
         icon && <Icon name={icon} color={color} size={21} />}
-      <Text style={[styles.actionText, { color }]}>{label}</Text>
+      <Text textBreakStrategy="balanced" style={[styles.actionText, { color }]}>{label}</Text>
     </Pressable>
   );
 }
 
 export function SettingsScreen({ data, recovery, onBack, onReplace, onReset }: Props) {
   const { width, fontScale } = useWindowDimensions();
-  const paddingHorizontal = width < 365 ? 13 : 20;
-  const compact = (Math.min(width, 740) - paddingHorizontal * 2) / fontScale < 330;
-  const stack = (Math.min(width - paddingHorizontal * 2, 460) - 40) / fontScale < 235;
+  const paddingHorizontal = width < 365 ? 16 : 22;
+  const available = width - paddingHorizontal * 2;
+  const stack = (Math.min(available, 460) - 40) / fontScale < 235;
+  // Reserve the usual hint and confirmation height, allowing longer errors to wrap.
+  const noteWidth = (Math.min(available, 640) - 50) / fontScale;
+  const noteHeight = 20 + Math.ceil(21 * fontScale) * (noteWidth < 280 ? 3 : noteWidth < 520 ? 2 : 1);
   const [task, setTask] = useState<Task | null>(null);
+  const [showLicenses, setShowLicenses] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [pending, setPending] = useState<AppData | 'reset' | null>(null);
   const running = useRef(false);
@@ -176,73 +226,58 @@ export function SettingsScreen({ data, recovery, onBack, onReplace, onReset }: P
     if (pending === 'reset') await onReset();
     else await onReplace(pending);
     setPending(null);
-    return '기록을 저장했습니다.';
+    return pending === 'reset' ? '학습 기록을 초기화했습니다.' : '백업에서 학습 기록을 불러왔습니다.';
   });
 
   return <SafeAreaView style={styles.safe}>
-    <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal, paddingTop: width < 365 ? 6 : 12 }]}>
+    <View style={[styles.content, { paddingHorizontal }]}>
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="돌아가기"
           accessibilityState={{ disabled: busy }}
           disabled={busy}
-          style={({ pressed }) => [styles.back, styles.backButton, pressed && styles.rowPressed]}
+          style={({ pressed }) => [styles.navButton, pressed && styles.pressed, busy && styles.disabled]}
           onPress={onBack}
         >
-          <Icon name="left" color={COLORS.ink} size={21} />
+          <Icon name="left" color={COLORS.ink} size={24} />
         </Pressable>
         <Text accessibilityRole="header" accessibilityLabel="설정 및 기록 관리" style={styles.title}>
-          {compact ? '설정' : '설정 및 기록 관리'}
+          설정
         </Text>
-        <View style={styles.back} />
+        <View style={styles.navButton} />
       </View>
 
-      <View style={styles.card}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.overview}>
-          <View style={styles.overviewRow}>
-            <View style={[styles.badge, recovery && styles.warningBadge]}>
-              <Icon name={recovery ? 'alert' : 'folder'} color={recovery ? COLORS.ink : COLORS.success} size={24} />
-            </View>
-            <View style={[styles.flex, styles.detail]}>
-              <Text accessibilityRole="header" style={styles.heading}>{recovery ? '기록 복구' : '내 학습 기록'}</Text>
-              {!recovery && !compact && <Text style={styles.summary}>{summary(data)}</Text>}
-            </View>
-          </View>
+          <Text accessibilityRole="header" style={styles.heading}>{recovery ? '기록 복구' : '내 학습 기록'}</Text>
           {recovery ? <Text accessibilityRole="alert" style={styles.body}>
-            기록을 읽지 못했습니다. 먼저 원본을 내보내 보관한 뒤, 이전에 저장한 백업을 불러오거나 초기화해 주세요.
-          </Text> : compact && <Text style={styles.summary}>{summary(data)}</Text>}
-          <Action label={recovery ? '손상된 원본 내보내기' : '기록 백업 내보내기'} icon="download"
-            disabled={busy} loading={task === 'export'} onPress={exportRecords} />
+            기록을 읽지 못했습니다. 원본을 먼저 내보낸 뒤 저장해 둔 백업을 불러오거나 기록을 초기화해 주세요.
+          </Text> : <Text textBreakStrategy="balanced" style={styles.summary}>{summary(data)}</Text>}
         </View>
+        <Action label={recovery ? '손상된 원본 내보내기' : '기록 백업 내보내기'} icon="download"
+          disabled={busy} loading={task === 'export'} onPress={exportRecords} />
         <Row icon="upload" label="백업 파일 불러오기" disabled={busy} loading={task === 'import'} onPress={importRecords} />
         <View style={styles.divider} />
         <Row icon="trash" label="학습 기록 초기화" disabled={busy} danger
           onPress={() => { setFeedback(null); setPending('reset'); }} />
-      </View>
-      {feedback && !pending && feedback.task !== 'link' ? <Notice feedback={feedback} /> :
-        <View style={styles.note}>
-          <Icon name="info" color={COLORS.subtext} size={18} />
-          <Text style={[styles.body, styles.flex]}>
-            {recovery ? '손상된 원본은 보관용입니다. 복원할 때는 정상적인 백업 파일을 선택해 주세요.'
-              : '기록은 이 기기에 저장됩니다. 앱을 지우거나 기기를 바꾸기 전에 안전한 곳에 백업해 주세요.'}
-          </Text>
-        </View>}
+        <Notice minHeight={noteHeight} feedback={!pending && feedback?.task !== 'link' ? feedback : null}
+          hint={recovery ? '손상된 원본은 보관용입니다. 복원할 때는 정상적인 백업 파일을 선택해 주세요.'
+            : '기록은 이 기기에 저장됩니다. 앱을 지우거나 기기를 바꾸기 전에 백업해 주세요.'} />
 
-      <Text accessibilityRole="header" style={styles.sectionTitle}>안내 및 지원</Text>
-      <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>안내 및 지원</Text>
         <Row icon="shield" label="개인정보 안내" disabled={busy}>
           <Detail heading="계정 없이 이용">
-            이름, 이메일, 위치, 연락처를 요청하지 않습니다. 자체 서버로 학습 기록을 전송하지 않으며 광고·추적·분석 SDK를 포함하지 않습니다.
+            이름, 이메일, 위치, 연락처를 요청하지 않습니다. 학습 기록은 자체 서버로 전송하지 않으며, 광고·추적·분석 SDK를 사용하지 않습니다.
           </Detail>
           <Detail heading="기기에 저장하는 정보">
-            단어별 학습 단계와 복습 예정 시각, 응답 횟수, 학습량 설정, 진행 중인 학습을 저장합니다. 백업 파일에는 학습 이력이 포함되므로 신뢰할 수 있는 곳에 보관해 주세요.
+            단어별 학습 단계, 복습 예정 시각, 응답 횟수, 학습량 설정과 진행 중인 학습을 저장합니다. 백업 파일에도 학습 이력이 담기니 안전한 곳에 보관해 주세요.
           </Detail>
           <Detail heading="초기화와 백업">
-            초기화하면 앱 안의 학습 기록과 이전 버전 기록을 지웁니다. 따로 내보낸 파일과 운영체제에서 만든 백업은 직접 관리해야 합니다.
+            초기화하면 이전 버전을 포함해 앱 안의 학습 기록이 지워집니다. 따로 내보낸 파일과 운영체제에서 만든 백업은 직접 관리해 주세요.
           </Detail>
           <Detail heading="음성과 외부 링크">
-            발음은 기기의 음성 합성 기능(TTS)을 사용합니다. 음성 엔진 설정에 따라 네트워크를 사용할 수 있습니다. 오프라인 음성은 기기 설정에서 내려받으세요. 자료 출처와 문의 링크는 외부 브라우저에서 열립니다.
+            발음은 기기의 음성 합성 기능(TTS)으로 재생됩니다. 설정에 따라 인터넷 연결이 필요합니다. 오프라인 음성은 기기 설정에서 내려받으세요. 출처와 문의 링크는 외부 브라우저에서 열립니다.
           </Detail>
         </Row>
         <View style={styles.divider} />
@@ -264,26 +299,29 @@ export function SettingsScreen({ data, recovery, onBack, onReplace, onReset }: P
         <Row icon="layers" label="자료 출처와 라이선스 보기" disabled={busy} external
           onPress={() => openLink('/blob/main/data/ATTRIBUTION.md')} />
         <View style={styles.divider} />
+        <Row icon="info" label="글꼴 라이선스" disabled={busy} onPress={() => setShowLicenses(true)} />
+        <View style={styles.divider} />
         <Row icon="help" label="오류 제보 및 문의" disabled={busy} external onPress={() => openLink('/issues')} />
-      </View>
-      {feedback?.task === 'link' && <Notice feedback={feedback} />}
-      <Text style={styles.version}>버전 {appConfig.expo.version} · HSK Plus Ultra</Text>
-    </ScrollView>
+        {feedback?.task === 'link' && <Notice feedback={feedback} />}
+        <Text style={styles.version}>HSK Plus Ultra · 버전 {appConfig.expo.version}</Text>
+      </ScrollView>
+    </View>
 
+    {showLicenses && <FontLicenses onClose={() => setShowLicenses(false)} />}
     {pending !== null && <Modal transparent visible animationType="fade" onRequestClose={cancel}>
       <SafeAreaView style={[styles.overlay, { paddingHorizontal }]}>
         <ScrollView accessibilityViewIsModal style={styles.dialog} contentContainerStyle={styles.dialogContent}>
           <View style={[styles.badge, resetting ? styles.errorNote : styles.warningBadge]}>
             <Icon name={resetting ? 'trash' : 'upload'} color={resetting ? COLORS.danger : COLORS.ink} size={24} />
           </View>
-          <Text accessibilityRole="header" style={styles.dialogHeading}>
+          <Text accessibilityRole="header" textBreakStrategy="balanced" style={styles.dialogHeading}>
             {resetting ? '학습 기록을 지울까요?' : '백업으로 교체할까요?'}
           </Text>
           {pending !== 'reset' && <Text style={styles.preview}>{summary(pending)}</Text>}
           <Text style={styles.dialogBody}>
             {resetting
-              ? '학습 단계와 진행 중인 학습, 학습량 설정을 모두 지웁니다. 되돌리려면 미리 내보낸 백업이 필요합니다.'
-              : '현재 기록을 불러온 백업으로 교체합니다. 지금 기록을 보관하려면 취소하고 먼저 백업해 주세요.'}
+              ? '학습 기록과 학습량 설정을 모두 지웁니다. 복원하려면 미리 저장한 백업이 필요합니다.'
+              : '현재 기록이 백업 파일의 내용으로 바뀝니다. 지금 기록을 보관하려면 취소하고 먼저 백업해 주세요.'}
           </Text>
           {feedback?.task === 'confirm' && <Notice feedback={feedback} />}
           <View style={[styles.actions, stack && styles.stack]}>
@@ -303,45 +341,51 @@ export function SettingsScreen({ data, recovery, onBack, onReplace, onReset }: P
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  content: { width: '100%', maxWidth: 740, alignSelf: 'center', paddingBottom: 36 },
+  content: { flex: 1, width: '100%', maxWidth: 684, alignSelf: 'center' },
+  scrollContent: { paddingTop: 18, paddingBottom: 32 },
   flex: { flex: 1, minWidth: 0 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 },
-  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  backButton: { backgroundColor: COLORS.surface, borderRadius: 16, borderWidth: 1, borderColor: COLORS.line },
-  title: { flex: 1, textAlign: 'center', color: COLORS.ink, fontSize: 19, fontWeight: '800', letterSpacing: -0.45 },
-  card: { backgroundColor: COLORS.surface, borderRadius: 18, paddingVertical: 4, borderColor: COLORS.line, borderWidth: 1 },
-  overview: { paddingHorizontal: 16, paddingTop: 15, paddingBottom: 4, gap: 16 },
-  overviewRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  badge: { width: 46, height: 46, borderRadius: 15, backgroundColor: COLORS.mintSoft, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, marginHorizontal: -10 },
+  navButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, textAlign: 'center', color: COLORS.ink, fontSize: 19, lineHeight: 26, fontWeight: '800' },
+  overview: { gap: 6, marginBottom: 18 },
+  badge: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   warningBadge: { backgroundColor: COLORS.yellowSoft },
-  heading: { fontSize: 18, fontWeight: '800', color: COLORS.ink, letterSpacing: -0.4 },
-  summary: { fontSize: 14, fontWeight: '500', color: COLORS.subtext, letterSpacing: -0.15 },
-  sectionTitle: { color: COLORS.text, fontSize: 17, fontWeight: '800', marginTop: 22, marginBottom: 10, paddingHorizontal: 3 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 14, paddingHorizontal: 14, marginHorizontal: 4, gap: 12, borderRadius: 14 },
-  rowLabel: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '600', color: COLORS.text, letterSpacing: -0.2 },
-  rowPressed: { backgroundColor: COLORS.mintSoft },
-  divider: { height: 1, marginLeft: 51, marginRight: 18, backgroundColor: COLORS.line },
-  details: { paddingHorizontal: 18, paddingBottom: 20, paddingTop: 4, gap: 14 },
+  heading: { fontSize: 24, lineHeight: 31, fontWeight: '800', color: COLORS.ink, letterSpacing: -0.6 },
+  summary: { fontSize: 15, lineHeight: 22, fontWeight: '500', color: COLORS.subtext },
+  sectionTitle: { color: COLORS.ink, fontSize: 19, lineHeight: 26, fontWeight: '800', marginTop: 30, marginBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 13, paddingHorizontal: 3, gap: 12, borderRadius: 8 },
+  rowLabel: { flex: 1, minWidth: 0, fontSize: 16, lineHeight: 23, fontWeight: '600', color: COLORS.text },
+  rowPressed: { backgroundColor: COLORS.paper },
+  divider: { height: 1, marginLeft: 35, backgroundColor: COLORS.line },
+  details: { paddingBottom: 20, paddingTop: 4, gap: 16 },
   detail: { gap: 5 },
-  detailTitle: { fontSize: 14, fontWeight: '700', color: COLORS.text },
-  body: { fontSize: 14, lineHeight: 22, color: COLORS.subtext },
-  note: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 8, paddingVertical: 8, marginTop: 6, borderRadius: 12, gap: 8 },
+  detailTitle: { fontSize: 15, lineHeight: 22, fontWeight: '700', color: COLORS.text },
+  body: { fontSize: 14, lineHeight: 21, color: COLORS.subtext },
+  note: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: COLORS.paper, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, gap: 8 },
   successNote: { backgroundColor: COLORS.mintSoft },
   success: { color: COLORS.success },
   errorNote: { backgroundColor: '#FFF0EE' },
   danger: { color: COLORS.danger },
-  version: { textAlign: 'center', color: COLORS.subtext, fontSize: 13, marginTop: 20 },
-  overlay: { flex: 1, justifyContent: 'center', paddingVertical: 12, backgroundColor: 'rgba(14,32,27,0.52)' },
+  version: { textAlign: 'center', color: COLORS.subtext, fontSize: 13, lineHeight: 19, marginTop: 24 },
+  licensePage: { flex: 1, width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: 20 },
+  licenseTitle: { flex: 1, fontSize: 20, lineHeight: 28, fontWeight: '800', color: COLORS.ink, marginLeft: 10 },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: COLORS.paper, borderRadius: 12, padding: 4, gap: 4 },
+  tab: { minHeight: 44, flexGrow: 1, flexShrink: 1, paddingVertical: 8, justifyContent: 'center', borderRadius: 9 },
+  selectedTab: { backgroundColor: COLORS.yellow },
+  tabLabel: { textAlign: 'center', color: COLORS.ink, fontWeight: '700', fontSize: 15, lineHeight: 21 },
+  licenseContent: { paddingVertical: 20, gap: 18 },
+  license: { color: COLORS.text, fontSize: 14, lineHeight: 21, letterSpacing: 0 },
+  overlay: { flex: 1, justifyContent: 'center', paddingVertical: 12, backgroundColor: 'rgba(34,38,36,0.5)' },
   dialog: { flexGrow: 0, maxHeight: '100%', width: '100%', maxWidth: 460, alignSelf: 'center', borderRadius: 22, backgroundColor: COLORS.surface },
   dialogContent: { padding: 20, gap: 14 },
-  dialogHeading: { color: COLORS.ink, fontSize: 21, fontWeight: '800', letterSpacing: -0.45 },
-  preview: { padding: 12, borderRadius: 12, fontSize: 14, fontWeight: '700', color: COLORS.success, backgroundColor: COLORS.mintSoft },
+  dialogHeading: { color: COLORS.ink, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.45 },
+  preview: { padding: 12, borderRadius: 10, fontSize: 14, lineHeight: 21, fontWeight: '700', color: COLORS.ink, backgroundColor: COLORS.paper },
   dialogBody: { fontSize: 15, lineHeight: 24, color: COLORS.subtext },
   actions: { flexDirection: 'row', gap: 10, marginTop: 6 },
   stack: { flexDirection: 'column' },
-  action: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', minHeight: 50, gap: 9, paddingVertical: 12, paddingHorizontal: 12, backgroundColor: COLORS.yellow, borderRadius: 14 },
-  actionText: { flexShrink: 1, textAlign: 'center', fontSize: 16, fontWeight: '800', letterSpacing: -0.3 },
-  cancel: { backgroundColor: COLORS.mintSoft },
+  action: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', minHeight: 52, gap: 9, paddingVertical: 12, paddingHorizontal: 12, backgroundColor: COLORS.yellow, borderRadius: 14 },
+  actionText: { flexShrink: 1, textAlign: 'center', fontSize: 16, lineHeight: 23, fontWeight: '800', letterSpacing: -0.3 },
+  cancel: { backgroundColor: COLORS.paper },
   erase: { backgroundColor: COLORS.danger },
   pressed: { opacity: 0.78 },
   disabled: { opacity: 0.58 },

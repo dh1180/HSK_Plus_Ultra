@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { isLoaded } from 'expo-font';
+import { Text } from './Text';
 import { matchesWord } from '../lib/search';
 import { isStudied } from '../lib/study';
 import { COLORS, LEVEL_META } from '../theme';
@@ -31,10 +33,15 @@ export function WordList({
   const localInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const field = inputRef ?? localInput;
   const [focused, setFocused] = useState(false);
+  const [level, setLevel] = useState(0);
   const [page, setPage] = useState({ title, query, count: pageSize });
-  const count = page.title === title && page.query === query ? page.count : pageSize;
+  const pageKey = title + '/' + level;
+  const count = page.title === pageKey && page.query === query ? page.count : pageSize;
   const searching = !!query.trim();
-  const visible = useMemo(() => query.trim() ? words.filter(word => matchesWord(word, query)) : words, [words, query]);
+  const visible = useMemo(() => {
+    const group = level ? words.filter(word => word.level === level) : words;
+    return query.trim() ? group.filter(word => matchesWord(word, query)) : group;
+  }, [words, query, level]);
   const rows = visible.slice(0, count);
   const available = Math.min(width, 840) / fontScale;
   const narrow = available < 310;
@@ -61,7 +68,8 @@ export function WordList({
           returnKeyType="search"
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={[styles.input, Platform.OS === 'web' && { outlineWidth: 0 }]}
+          style={[styles.input, isLoaded('Paper') && { fontFamily: 'Paper' },
+            Platform.OS === 'web' && { outlineStyle: 'solid', outlineWidth: 0, outlineColor: 'transparent' }]}
         />
         {!!query && (
           <Pressable accessibilityRole="button" accessibilityLabel="검색어 지우기" onPress={clear}
@@ -70,9 +78,22 @@ export function WordList({
           </Pressable>
         )}
       </View>
+      {allLevels && (
+        <View style={styles.filters} accessibilityRole="radiogroup" accessibilityLabel="검색 급수">
+          {[0, 1, 2, 3, 4, 5, 6].map(n => (
+            <Pressable key={n} accessibilityRole="radio" accessibilityLabel={n ? 'HSK ' + n + '급' : '전체 급수'}
+              accessibilityState={{ checked: n === level }} aria-checked={n === level}
+              onPress={() => setLevel(n)}
+              style={({ pressed }) => [styles.filter, available < 310 && styles.half,
+                n === level && styles.scope, pressed && { opacity: 0.65 }]}>
+              <Text style={[styles.filterLabel, n === level && styles.selected]}>{n ? n + '급' : '전체'}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <View style={styles.summary} accessibilityLiveRegion="polite" aria-live="polite">
         <Text style={styles.title}>
-          {searching ? '검색 결과' : title}
+          {searching ? '검색 결과' : level ? 'HSK ' + level + '급' : title}
           <Text style={styles.count}>  {visible.length.toLocaleString()}개</Text>
         </Text>
         <View style={styles.mode}>
@@ -94,10 +115,10 @@ export function WordList({
             <Text style={styles.emptyHint}>
               {searching ? '검색어를 줄이거나 성조 없이 병음으로 찾아보세요.' : emptyHint}
             </Text>
-            {onShowAll && (
-              <Pressable accessibilityRole="button" onPress={onShowAll}
+            {(onShowAll || !!level) && (
+              <Pressable accessibilityRole="button" onPress={level ? () => setLevel(0) : onShowAll}
                 style={({ pressed }) => [styles.showAll, pressed && styles.pressed]}>
-                <Text style={styles.showAllText}>{searching ? '전체 단어에서 검색' : '전체 단어 보기'}</Text>
+                <Text style={styles.showAllText}>{level ? '전체 급수에서 검색' : searching ? '전체 단어에서 검색' : '전체 단어 보기'}</Text>
                 <Icon name="arrow" color={COLORS.success} size={16} />
               </Pressable>
             )}
@@ -163,7 +184,7 @@ export function WordList({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`더 보기 (${count} / ${visible.length})`}
-          onPress={() => setPage({ title, query, count: count + pageSize })}
+          onPress={() => setPage({ title: pageKey, query, count: count + pageSize })}
           style={({ pressed }) => [styles.more, pressed && styles.pressed]}
         >
           <Text style={styles.title}>더 보기 ({count} / {visible.length})</Text>
@@ -175,14 +196,20 @@ export function WordList({
 }
 
 const styles = StyleSheet.create({
+  filters: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 6, rowGap: 4 },
+  filter: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 13, paddingVertical: 5 },
+  half: { flexBasis: '25%' },
+  scope: { backgroundColor: COLORS.ink },
+  filterLabel: { fontSize: 14, fontWeight: '600', color: COLORS.subtext },
+  selected: { color: COLORS.surface, fontWeight: '800' },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 4, borderRadius: 16, backgroundColor: COLORS.surface, borderColor: COLORS.line, borderWidth: 2 },
-  focused: { borderColor: COLORS.success },
+  focused: { borderColor: COLORS.ink },
   input: { flex: 1, minWidth: 0, minHeight: 46, paddingVertical: 9, paddingHorizontal: 0, color: COLORS.text, fontSize: 16 },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
   clearCircle: { height: 24, width: 24, borderRadius: 12, backgroundColor: COLORS.line, alignItems: 'center', justifyContent: 'center' },
   summary: { minHeight: 45, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 10, rowGap: 4, paddingVertical: 9 },
   title: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
-  count: { color: COLORS.success, fontWeight: '800' },
+  count: { color: COLORS.ink, fontWeight: '800' },
   mode: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   caption: { color: COLORS.subtext, fontSize: 13, fontWeight: '600' },
   note: { color: COLORS.subtext, fontSize: 14, marginBottom: 12 },
@@ -193,7 +220,7 @@ const styles = StyleSheet.create({
   content: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
   stackedHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 4 },
-  word: { color: COLORS.ink, fontSize: 22, fontWeight: '700' },
+  word: { color: COLORS.ink, lineHeight: 32, fontSize: 22, fontWeight: '700' },
   meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 5, rowGap: 2, marginTop: 3 },
   level: { borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
   levelText: { fontWeight: '800', color: COLORS.ink, fontSize: 11 },
@@ -202,10 +229,10 @@ const styles = StyleSheet.create({
   stageText: { fontSize: 12, fontWeight: '600' },
   details: { flex: 1, minWidth: 0, gap: 3 },
   wideDetails: { flexDirection: 'row', gap: 24, alignItems: 'center' },
-  pinyin: { color: COLORS.success, fontSize: 14, fontWeight: '600' },
+  pinyin: { color: COLORS.success, fontSize: 15, fontWeight: '600' },
   widePinyin: { flex: 2, minWidth: 0, fontSize: 15 },
   translation: { flex: 3, minWidth: 0 },
-  meaning: { color: COLORS.text, fontSize: 15 },
+  meaning: { color: COLORS.text, fontSize: 15, lineHeight: 21 },
   draft: { color: '#795400', fontSize: 13, marginTop: 4 },
   empty: { alignItems: 'center', paddingVertical: 26, paddingHorizontal: 18, gap: 8 },
   emptyIcon: { width: 48, height: 48, borderRadius: 17, backgroundColor: COLORS.mintSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },

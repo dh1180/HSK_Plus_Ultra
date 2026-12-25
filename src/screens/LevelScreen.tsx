@@ -1,7 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { hero, Icon, LevelMark, PrimaryAction, Tabs, useStudyClock } from '../components/StudyControls';
+import { LevelBook } from '../components/LevelBook';
+import { Text } from '../components/Text';
+import { Icon, PrimaryAction, Tabs, useStudyClock } from '../components/StudyControls';
 import { WordList } from '../components/WordList';
 import { getLevelVocabulary } from '../data/vocabulary';
 import { buildStudyQueue, countLevelStats, isStudied } from '../lib/study';
@@ -27,7 +29,7 @@ export function LevelScreen({
   onStartStudy, onStartReview, resumeCard, onReviewWord,
 }: Props) {
   const { height, width, fontScale } = useWindowDimensions();
-  const compact = height / fontScale < 470 || width / fontScale < 300;
+  const compact = width / fontScale < 355;
   const wide = Math.min(width, 840) / fontScale >= 690;
   const [tab, setTab] = useState<WordTab>('ALL');
   const [query, setQuery] = useState('');
@@ -63,7 +65,7 @@ export function LevelScreen({
   const study = (
     <PrimaryAction
       label={queue.words.length ? `${queue.words.length}개 학습하기` : '지금 학습할 단어가 없습니다'}
-      disabled={!queue.words.length}
+      paper disabled={!queue.words.length}
       onPress={onStartStudy}
     />
   );
@@ -81,7 +83,6 @@ export function LevelScreen({
             <Icon name="left" color={COLORS.ink} size={21} />
           </Pressable>
           <View style={styles.headingGroup}>
-            {width / fontScale >= 235 && <LevelMark level={level} size={32} />}
             <Text accessibilityRole="header" style={styles.navTitle}>HSK {level} 단어</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="단어 검색으로 이동" onPress={openSearch}
@@ -90,61 +91,59 @@ export function LevelScreen({
           </Pressable>
         </View>
 
-        {resumeCard || (
-          <View style={[hero.card, compact && hero.compact, wide && styles.wideHero]}>
-            <View style={[styles.plan, compact && styles.tightPlan, wide && styles.column]}>
-              <View style={styles.planTop}>
-                <View style={styles.kicker}>
-                  <Icon name="layers" size={17} color={COLORS.mint} />
-                  <Text style={hero.kicker}>자동 학습</Text>
-                </View>
-                {!!stats.due && <Text style={styles.waiting}>복습 대기 {stats.due.toLocaleString()}개</Text>}
-              </View>
-              <Text accessibilityRole="header" style={[styles.title, (compact || width / fontScale < 365) && styles.shortTitle]}>
-                {lineup || '오늘의 학습 완료'}
-              </Text>
-              {compact && !wide && study}
-              <View style={styles.selector}>
-                <Text style={styles.targetLabel}>한 번에 학습할 단어 수</Text>
-                <View style={styles.targets}>
-                  {[10, 20, 30].map(value => {
-                    const selected = dailyTarget === value;
-                    return (
-                      <Pressable
-                        key={value}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${value}개`}
-                        accessibilityState={{ selected }}
-                        {...(Platform.OS === 'web' && { 'aria-pressed': selected })}
-                        onPress={() => onChangeTarget(value)}
-                        style={({ pressed }) => [styles.target, selected && styles.chosen, pressed && styles.pressed]}
-                      >
-                        {selected && width / fontScale >= 320 && <Icon name="check" color={COLORS.ink} size={15} />}
-                        <Text style={[styles.targetText, selected && styles.chosenText]}>{value}개</Text>
-                      </Pressable>
-                    );
-                  })}
+        {resumeCard ? (
+          <View style={styles.session}>{resumeCard}</View>
+        ) : (
+          <View style={[styles.setup, wide && styles.wide]}>
+            <View style={[styles.cover, wide && styles.column]}>
+              {width / fontScale >= 240 && <LevelBook level={level} size={compact ? 52 : 66} />}
+              <View style={styles.copy}>
+                <Text style={styles.waiting}>전체 {newWords.toLocaleString()}개 중 {stats.studied.toLocaleString()}개 학습</Text>
+                <Text accessibilityRole="header" style={[styles.title, compact && styles.shortTitle]}>
+                  {lineup || '오늘의 학습 완료'}
+                </Text>
+                <View style={styles.track}>
+                  <View style={{ height: '100%', backgroundColor: LEVEL_META[level].accent, width: `${100 * stats.studied / newWords}%` }} />
                 </View>
               </View>
             </View>
-            {(!compact || wide || !!queue.reviewCount) && (
-              <View style={[styles.actions, wide && styles.column]}>
-                {(!compact || wide) && study}
-                {!!queue.reviewCount && (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`복습만 ${queue.reviewCount}개`} onPress={onStartReview}
-                    style={({ pressed }) => [styles.review, pressed && styles.pressed]}>
-                    <Icon name="repeat" color={COLORS.mint} size={17} />
-                    <Text style={styles.reviewText}>복습만 {queue.reviewCount}개</Text>
-                  </Pressable>
-                )}
+            <View style={[styles.actions, wide && styles.column]}>
+              <View style={styles.selector}>
+                <Text style={styles.targetLabel}>한 번에 학습할 단어 수</Text>
+                {!!stats.due && <Text style={styles.waiting}>복습 대기 {stats.due.toLocaleString()}개</Text>}
               </View>
-            )}
+              <View style={styles.targets}>
+                {[10, 20, 30].map(value => {
+                  const selected = dailyTarget === value;
+                  return (
+                    <Pressable
+                      key={value} accessibilityRole="button" accessibilityLabel={`${value}개`}
+                      accessibilityState={{ selected }}
+                      {...(Platform.OS === 'web' && { 'aria-pressed': selected })}
+                      onPress={() => onChangeTarget(value)}
+                      style={({ pressed }) => [styles.target, selected && styles.chosen, pressed && styles.pressed]}
+                    >
+                      {selected && !compact && <Icon name="check" color={COLORS.surface} size={15} />}
+                      <Text style={[styles.targetText, selected && styles.chosenText]}>{value}개</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {study}
+              {!!queue.reviewCount && (
+                <Pressable accessibilityRole="button" accessibilityLabel={`복습만 ${queue.reviewCount}개`} onPress={onStartReview}
+                  style={({ pressed }) => [styles.review, pressed && styles.pressed]}>
+                  <Icon name="repeat" color={COLORS.ink} size={17} />
+                  <Text style={styles.reviewText}>복습만 {queue.reviewCount}개</Text>
+                </Pressable>
+              )}
+            </View>
           </View>
         )}
 
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.heading}>단어장</Text>
-          <Text style={styles.note}>신규 {newWords.toLocaleString()}개 · 누적 {cumulativeWords.toLocaleString()}개</Text>
+          <Text style={styles.note}>누적 {cumulativeWords.toLocaleString()}개</Text>
         </View>
         <View onLayout={event => { searchTop.current = event.nativeEvent.layout.y; }} style={styles.tabs}>
           <Tabs<WordTab>
@@ -181,37 +180,38 @@ export function LevelScreen({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  page: { width: '100%', maxWidth: 840, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 36 },
-  smallPage: { paddingHorizontal: 13, paddingTop: 6 },
-  nav: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  shortNav: { marginBottom: 6 },
-  navButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 16, borderColor: COLORS.line, borderWidth: 1, backgroundColor: COLORS.surface },
-  headingGroup: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 6 },
-  navTitle: { flexShrink: 1, fontSize: 19, fontWeight: '800', letterSpacing: -0.4, textAlign: 'center', color: COLORS.text },
-  wideHero: { flexDirection: 'row', alignItems: 'center', gap: 30 },
+  page: { width: '100%', maxWidth: 840, alignSelf: 'center', paddingHorizontal: 21, paddingTop: 8, paddingBottom: 36 },
+  smallPage: { paddingHorizontal: 15, paddingTop: 5 },
+  nav: { flexDirection: 'row', alignItems: 'center', marginBottom: 16, marginHorizontal: -8 },
+  shortNav: { marginBottom: 8 },
+  navButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  headingGroup: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  navTitle: { fontSize: 19, fontWeight: '800', letterSpacing: -0.6, textAlign: 'center', color: COLORS.text },
+  session: { backgroundColor: COLORS.yellow, borderRadius: 21, padding: 16, paddingTop: 8 },
+  setup: { gap: 22, paddingTop: 6 },
+  wide: { flexDirection: 'row', alignItems: 'center', gap: 32 },
   column: { flex: 1, minWidth: 0 },
-  plan: { gap: 10 },
-  tightPlan: { gap: 7 },
-  planTop: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 },
-  kicker: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  waiting: { color: '#DEEBE5', fontSize: 13, fontWeight: '600' },
-  title: { fontSize: 25, fontWeight: '800', color: COLORS.surface, letterSpacing: -0.6 },
+  cover: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  copy: { flex: 1, gap: 6 },
+  waiting: { color: COLORS.subtext, fontSize: 14, fontWeight: '500' },
+  title: { fontSize: 24, fontWeight: '800', color: COLORS.ink, letterSpacing: -0.85 },
   shortTitle: { fontSize: 19 },
-  selector: { gap: 7, marginTop: 3 },
-  targetLabel: { color: '#DEEBE5', fontSize: 13, fontWeight: '600' },
-  targets: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 15, padding: 4, gap: 3 },
-  target: { flex: 1, flexDirection: 'row', gap: 4, minHeight: 44, borderRadius: 12, justifyContent: 'center', alignItems: 'center', paddingVertical: 5 },
-  chosen: { backgroundColor: COLORS.mintSoft },
-  targetText: { flexShrink: 1, color: COLORS.surface, fontSize: 15, fontWeight: '700', textAlign: 'center' },
-  chosenText: { color: COLORS.ink, fontWeight: '800' },
-  pressed: { opacity: 0.7 },
-  actions: { gap: 4, justifyContent: 'center' },
-  review: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 44 },
-  reviewText: { color: COLORS.surface, fontSize: 15, fontWeight: '700', flexShrink: 1 },
-  section: { marginTop: 24, marginBottom: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
-  heading: { fontSize: 19, fontWeight: '800', color: COLORS.text, letterSpacing: -0.4 },
+  track: { height: 5, borderRadius: 3, marginTop: 5, backgroundColor: COLORS.line, overflow: 'hidden' },
+  selector: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 5 },
+  targetLabel: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
+  targets: { flexDirection: 'row', gap: 8, marginBottom: 4 },
+  target: { flex: 1, flexDirection: 'row', gap: 5, minHeight: 44, borderRadius: 13, justifyContent: 'center', alignItems: 'center', paddingVertical: 6, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.line },
+  chosen: { backgroundColor: COLORS.ink, borderColor: COLORS.ink },
+  targetText: { flexShrink: 1, color: COLORS.subtext, fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  chosenText: { color: COLORS.surface, fontWeight: '800' },
+  pressed: { opacity: 0.66 },
+  actions: { gap: 10 },
+  review: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 44, marginVertical: -5 },
+  reviewText: { color: COLORS.ink, fontSize: 15, fontWeight: '600', flexShrink: 1 },
+  section: { marginTop: 26, marginBottom: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  heading: { fontSize: 20, fontWeight: '800', color: COLORS.text, letterSpacing: -0.6 },
   note: { color: COLORS.subtext, fontSize: 13 },
-  tabs: { backgroundColor: COLORS.surface, borderRadius: 16, borderWidth: 1, borderColor: COLORS.line, padding: 3, marginBottom: 12 },
+  tabs: { borderBottomWidth: 1, borderColor: COLORS.line, marginBottom: 15 },
   hint: { color: COLORS.subtext, fontSize: 14, marginBottom: 12 },
-  dataNote: { color: COLORS.subtext, fontSize: 13, marginTop: 20 },
+  dataNote: { color: COLORS.subtext, fontSize: 13, lineHeight: 20, marginTop: 20 },
 });

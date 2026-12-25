@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Platform, Pressable, Text, StatusBar, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
+import { Text, fonts } from './src/components/Text';
+import { Icon } from './src/components/Icon';
 import { HomeScreen, HomeTab } from './src/screens/HomeScreen';
 import { LevelScreen } from './src/screens/LevelScreen';
 import { StudyScreen } from './src/screens/StudyScreen';
@@ -29,11 +33,20 @@ function approvedSessions(data: AppData) {
   return data;
 }
 
+if (Platform.OS !== 'web') void SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function App() {
   return <SafeAreaProvider><StatusBar barStyle="dark-content" /><ErrorBoundary><StudyApp /></ErrorBoundary></SafeAreaProvider>;
 }
 
+// Keep the list's state and scroll position during study. Skip reconciling
+// every row when answers and saves arrive while the list is off screen.
+const Origin = React.memo(function Origin({ active, children }: React.PropsWithChildren<{ active: boolean }>) {
+  return <View style={active ? styles.app : styles.hidden}>{children}</View>;
+}, (prev, next) => !prev.active && !next.active);
+
 function StudyApp() {
+  const [loaded, fontError] = useFonts(fonts);
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -50,7 +63,7 @@ function StudyApp() {
   const [query, setQuery] = useState('');
   const [selectedLevel, setSelectedLevel] = useState<HskLevel>(1);
   const [preview, setPreview] = useState<VocabularyWord | null>(null);
-  const [previewOrigin, setPreviewOrigin] = useState<'HOME' | 'LEVEL'>('LEVEL');
+  const [cardOrigin, setCardOrigin] = useState<'HOME' | 'LEVEL'>('HOME');
   const [result, setResult] = useState(emptyResult);
   const [completedIds, setCompletedIds] = useState<string[]>([]);
 
@@ -101,9 +114,9 @@ function StudyApp() {
 
   const leave = () => {
     setPreview(null);
-    if (mode === 'PREVIEW') setMode(previewOrigin);
-    else if (mode === 'HOME') setTab('home');
-    else setMode(mode === 'SETTINGS' || mode === 'LEVEL' ? 'HOME' : 'LEVEL');
+    if (mode === 'HOME') setTab('home');
+    else if (mode === 'SETTINGS' || mode === 'LEVEL') setMode('HOME');
+    else setMode(cardOrigin);
   };
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -113,7 +126,7 @@ function StudyApp() {
       return true;
     });
     return () => sub.remove();
-  }, [mode, tab, previewOrigin]);
+  }, [mode, tab, cardOrigin]);
   useEffect(() => { answerLock.current = false; }, [cardKey, mode]);
 
   const chooseLevel = (level: HskLevel) => {
@@ -121,6 +134,7 @@ function StudyApp() {
     setMode('LEVEL');
   };
   const openStudy = (level: HskLevel) => {
+    setCardOrigin(mode === 'HOME' ? 'HOME' : 'LEVEL');
     setSelectedLevel(level);
     setCardKey(k => k + 1);
     setMode('STUDY');
@@ -141,7 +155,7 @@ function StudyApp() {
     begin(buildStudyQueue(getLevelVocabulary(level), progress, dailyTarget, new Date(), { reviewOnly }).words, level);
   };
   const showPreview = (word: VocabularyWord, from: 'HOME' | 'LEVEL') => {
-    setPreviewOrigin(from);
+    setCardOrigin(from);
     setPreview(word);
     setCardKey(k => k + 1);
     setMode('PREVIEW');
@@ -187,30 +201,47 @@ function StudyApp() {
     await resetStudyData();
     restored(emptyData());
   };
-  if (mode === 'SETTINGS') return <SettingsScreen data={data} recovery={!ready} onBack={leave} onReplace={replace} onReset={reset} />;
-  if (!ready) return <SafeAreaView style={styles.loading}>{loadError ? <>
-    <Text accessibilityRole="alert" style={styles.message}>학습 기록을 불러오지 못했습니다. 기존 기록은 보존됩니다.</Text>
-    <Pressable accessibilityRole="button" style={styles.button} onPress={() => setLoadAttempt(n => n + 1)}><Text>다시 불러오기</Text></Pressable>
-    <Pressable accessibilityRole="button" style={styles.button} onPress={() => setMode('SETTINGS')}><Text>기록 복구 및 백업</Text></Pressable>
-  </> : <ActivityIndicator size="large" color={COLORS.success} accessibilityLabel="학습 기록 불러오는 중" />}</SafeAreaView>;
+  const canDisplay = (loaded || !!fontError) && (ready || loadError || mode === 'SETTINGS');
+  useEffect(() => {
+    if (canDisplay && Platform.OS !== 'web') void SplashScreen.hideAsync().catch(() => {});
+  }, [canDisplay]);
 
-  const home = mode === 'HOME' || (mode === 'PREVIEW' && previewOrigin === 'HOME');
+  if (!canDisplay) return <View style={styles.loading}>
+    <ActivityIndicator color={COLORS.ink} accessibilityLabel="학습 기록 불러오는 중" />
+  </View>;
+  if (mode === 'SETTINGS') return <SettingsScreen data={data} recovery={!ready} onBack={leave} onReplace={replace} onReset={reset} />;
+  if (!ready) return <SafeAreaView style={styles.app}>
+    <ScrollView contentContainerStyle={styles.loading}>
+      <Icon name="alert" color={COLORS.red} size={38} />
+      <Text accessibilityRole="alert" style={styles.message}>학습 기록을 불러오지 못했습니다. 기존 기록은 보존됩니다.</Text>
+      <Pressable accessibilityRole="button" style={[styles.button, styles.retry]} onPress={() => setLoadAttempt(n => n + 1)}>
+        <Text style={styles.action}>다시 불러오기</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" style={styles.button} onPress={() => setMode('SETTINGS')}>
+        <Text style={styles.action}>기록 복구 및 백업</Text>
+      </Pressable>
+    </ScrollView>
+  </SafeAreaView>;
+
+  // Keep the originating screen mounted through the cards and completion screen.
+  const home = mode === 'HOME' || (mode !== 'LEVEL' && cardOrigin === 'HOME');
   const s = home ? data.session ?? Object.values(data.pausedSessions ?? {})[0] : getStudySession(data, selectedLevel);
   const resumeCard = s && <ResumeCard key={s.level} level={s.level} nextWord={byId.get(s.remainingIds[0]!)?.word}
     total={s.originalIds.length} remaining={s.remainingIds.length} retryCount={s.retryIds.length}
     onResume={() => resume(s.level)} onEnd={() => persist(endStudySession(current.current, s.level))} />;
   const word = mode === 'PREVIEW' ? preview : s && byId.get(s.remainingIds[0]!);
   return <View style={styles.app}>
-    {home ? <View style={mode === 'HOME' ? styles.app : styles.hidden}>
-      <HomeScreen data={data} resumeCard={resumeCard} onSelectLevel={chooseLevel} onReview={level => start(level, true)}
+    {home ? <Origin active={mode === 'HOME'}>
+      <HomeScreen data={data} resumeCard={resumeCard} onSelectLevel={chooseLevel}
+        onStart={level => start(level)} onReview={level => start(level, true)}
         onPreview={w => showPreview(w, 'HOME')} onSettings={() => setMode('SETTINGS')}
         tab={tab} onTabChange={setTab} query={query} onQueryChange={setQuery} />
-    </View> : <View style={mode === 'LEVEL' ? styles.app : styles.hidden}>
+    </Origin> : <Origin active={mode === 'LEVEL'}>
       <LevelScreen key={selectedLevel} level={selectedLevel} progress={data.progress} dailyTarget={data.dailyTarget}
         resumeCard={resumeCard} onChangeTarget={dailyTarget => persist({ ...current.current, dailyTarget })}
         onBack={leave} onStartStudy={() => start(selectedLevel)} onStartReview={() => start(selectedLevel, true)}
         onReviewWord={manual} />
-    </View>}
+    </Origin>}
     {(mode === 'STUDY' || mode === 'PREVIEW') && word && <StudyScreen cardKey={cardKey} word={word}
       completed={mode === 'PREVIEW' ? 0 : s!.originalIds.length - s!.remainingIds.length}
       total={mode === 'PREVIEW' ? 1 : s!.originalIds.length} accent={LEVEL_META[word.level].accent} progress={data.progress}
@@ -231,10 +262,11 @@ function StudyApp() {
 const styles = StyleSheet.create({
   app: { flex: 1, minHeight: 0, backgroundColor: COLORS.background },
   hidden: { display: 'none' },
-  loading: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 16, backgroundColor: COLORS.background },
+  loading: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 16, backgroundColor: COLORS.background },
   notice: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF2E5', paddingHorizontal: 12, gap: 12 },
   warning: { flex: 1, color: '#813518', fontSize: 13, paddingVertical: 8 },
-  message: { color: COLORS.text, textAlign: 'center', padding: 6 },
+  retry: { backgroundColor: COLORS.yellow },
+  message: { fontSize: 18, lineHeight: 26, maxWidth: 360, color: COLORS.text, textAlign: 'center', padding: 6 },
   button: { minHeight: 44, padding: 12, marginVertical: 4, borderRadius: 12, backgroundColor: COLORS.surface },
   action: { color: COLORS.ink, fontWeight: '700' },
 });

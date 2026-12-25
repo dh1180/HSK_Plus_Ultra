@@ -1,0 +1,4 @@
+# Keep upstream binaries and notices byte-for-byte on every platform.
+*.otf binary
+*.ttf binary
+*-OFL.txt -text whitespace=-trailing-space

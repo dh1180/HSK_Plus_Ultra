@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const http = require('node:http');
 const { chromium } = require('playwright');
+const licenses = require('../assets/fonts/licenses.json');
 
 // Runs against a production export, without exposing a preview on the network.
 const root = path.resolve('dist');
@@ -29,6 +30,9 @@ const wait = (fn) => new Promise((resolve,reject) => {
   const page = await context.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   const button = (name) => page.getByRole('button', {name, exact:true});
+  const nav = (name) => page.getByRole('tab', {name, exact:true});
+  const selectedTab = (name) => page.getByRole('tab', {name, exact:true, selected:true}).waitFor();
+  const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('hsk-plus-ultra:state:v2')));
   const checkVisible = async (text) => { await page.getByText(text,{exact:true}).filter({visible:true}).waitFor({state:'visible'}); };
   const endSession = async () => {
     await button('남은 세션 종료 · 답변 기록은 유지').click();
@@ -105,6 +109,8 @@ const wait = (fn) => new Promise((resolve,reject) => {
       return `${dueDate.getMonth()+1}월 ${dueDate.getDate()}일`;
     }, stored['hsk2-0500'].nextReviewAt);
     await checkVisible(dateLabel);
+    await button('돌아가기').click();
+    await button('HSK 2 바로가기').waitFor();
     await page.reload();
     await button('HSK 2 바로가기').click();
     await page.getByRole('tab',{name:'학습 1',exact:true}).click();
@@ -202,18 +208,55 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await page.reload();
     await button('HSK 2 복습만 1개 시작').click();
     await button('左边, 뜻 보기').waitFor();
+    await wait(async () => (await state()).session?.level === 2);
+    const due = await state();
+    assert.deepEqual(due.session.originalIds, ['hsk2-0500']);
+    await button('학습 닫기').click();
+    await selectedTab('홈');
+    await button('중단한 학습 이어하기').click();
+    await button('左边, 뜻 보기').waitFor();
+    assert.deepEqual(await state(), due, 'Closing and resuming a home review must not record an answer');
     await page.keyboard.press('2');
     await button('左边, 뜻 보기').waitFor();
     await page.keyboard.press('Space');
     await checkVisible('왼쪽');
     await page.keyboard.press('2');
     await checkVisible('이번 학습 완료');
+    await button('돌아가기').click();
+    await button('HSK 2 바로가기').waitFor();
+    await selectedTab('홈');
+
     // A storage read failure must not become an empty writable progress map.
     await page.evaluate(() => localStorage.setItem('hsk-plus-ultra:state:v2', 'null'));
     await page.reload(); await checkVisible('학습 기록을 불러오지 못했습니다. 기존 기록은 보존됩니다.');
     assert.equal(await page.evaluate(() => localStorage.getItem('hsk-plus-ultra:state:v2')), 'null');
     await page.evaluate(() => localStorage.clear());
-    await button('다시 불러오기').click(); await button('HSK 2 바로가기').click();
+    await button('다시 불러오기').click();
+
+    // A fresh home shortcut starts the default batch directly and returns home.
+    await button('HSK 1 시작하기').click();
+    await page.getByRole('button', {name:/뜻 보기$/}).waitFor();
+    await wait(async () => (await state())?.session?.level === 1);
+    const quick = await state();
+    assert.equal(quick.session.originalIds.length, quick.dailyTarget);
+    const firstPrompt = page.getByRole('button', {name:/뜻 보기$/});
+    const promptLabel = await firstPrompt.getAttribute('aria-label');
+    await firstPrompt.click();
+    await checkVisible('정답 확인');
+    await button('학습 닫기').click();
+    await selectedTab('홈');
+    await button('HSK 2 바로가기').waitFor();
+    await button('중단한 학습 이어하기').click();
+    await page.getByRole('button', {name:/뜻 보기$/}).waitFor();
+    assert.equal(await firstPrompt.getAttribute('aria-label'), promptLabel);
+    assert.equal(await page.getByRole('button', {name:/알고 있음/}).isDisabled(), true);
+    assert.deepEqual((await state()).progress, quick.progress);
+    assert.deepEqual((await state()).session, quick.session);
+    await button('학습 닫기').click();
+    await button('HSK 2 바로가기').waitFor();
+    await endSession();
+    await wait(async () => (await state()).session === null);
+    await button('HSK 2 바로가기').click();
 
     // A write failure must be visible and recoverable without losing the in-memory answer.
     await page.evaluate(() => {
@@ -282,6 +325,23 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await page.setViewportSize({width:320,height:568});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true);
     if(process.env.SCREENSHOT_DIR) await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'settings-320.png'),fullPage:true});
+    // Each bundled font has a distinct, complete offline license. Closing preserves the backup notice.
+    await button('글꼴 라이선스').click();
+    const closeLicense = button('글꼴 라이선스 닫기');
+    await closeLicense.waitFor();
+    await nav('Pretendard').waitFor();
+    await checkVisible(licenses.pretendard);
+    await nav('HanStudy').click();
+    await checkVisible(licenses.hanStudy);
+    assert.equal(await page.getByText(licenses.pretendard,{exact:true}).count(),0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true);
+    if(process.env.SCREENSHOT_DIR) await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'license-320.png'),animations:'disabled'});
+    await nav('Pretendard').click();
+    await checkVisible(licenses.pretendard);
+    await closeLicense.click();
+    await closeLicense.waitFor({state:'hidden'});
+    await checkVisible('HSK Plus Ultra 백업 파일이 아닙니다.');
+    assert.equal(await page.evaluate(() => localStorage.getItem('hsk-plus-ultra:state:v2')),beforeInvalid);
     await page.reload();
     stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hsk-plus-ultra:state:v2')).progress);
     assert.equal(stored['hsk2-0302'].stage,'LONG_TERM');
@@ -295,9 +355,9 @@ const wait = (fn) => new Promise((resolve,reject) => {
       await row(word, '학습하기').click();
       await button(word + ', 뜻 보기').waitFor();
     };
-    const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('hsk-plus-ultra:state:v2')));
     await openWord(2, '左边');
     await button('학습 닫기').click();
+    assert.equal(await page.getByRole('textbox',{name:'단어 검색'}).inputValue(), '左边');
     await button('급수 선택으로 돌아가기').click();
     await openWord(4, '重');
     await page.getByRole('button',{name:'중국어 문맥 듣기'}).waitFor();
@@ -327,13 +387,12 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await wait(async () => (await state()).session?.level === 2);
     assert.equal((await state()).progress[id].nextReviewAt, firstMiss.nextReviewAt);
     await button('돌아가기').click();
-    await button('급수 선택으로 돌아가기').click();
+    await button('HSK 2 바로가기').waitFor();
     await button('중단한 학습 이어하기').click();
     await button('左边, 뜻 보기').waitFor();
     await button('학습 닫기').click();
+    await button('HSK 2 바로가기').waitFor();
     await endSession();
-    await button('급수 선택으로 돌아가기').click();
-    const nav = (name) => page.getByRole('tab',{name,exact:true});
     await nav('학습 현황').click();
     await checkVisible('급수별 현황');
     await nav('단어 검색').click();
@@ -351,6 +410,31 @@ const wait = (fn) => new Promise((resolve,reject) => {
     assert.equal(await page.getByRole('button',{name:/알고 있음 다음/}).count(),0);
     await button('목록으로 돌아가기').click();
     assert.equal(await globalSearch.inputValue(),'lvyou');
+
+    // A level filter narrows the current query and survives a read-only preview.
+    const scope = name => page.getByRole('radio',{name,exact:true});
+    const filters = page.getByRole('radiogroup',{name:'검색 급수'});
+    assert.equal(await filters.getByRole('radio').count(), 7);
+    assert.equal(await scope('전체 급수').isChecked(), true);
+    await scope('HSK 1급').click();
+    await checkVisible('검색 결과가 없습니다.');
+    assert.equal(await row('旅游','미리 보기').count(), 0);
+    await button('전체 급수에서 검색').click();
+    assert.equal(await scope('전체 급수').isChecked(), true);
+    assert.equal(await globalSearch.inputValue(),'lvyou');
+    await scope('HSK 2급').click();
+    assert.equal(await scope('HSK 2급').isChecked(), true);
+    const beforePreview = await state();
+    await row('旅游','미리 보기').click();
+    await button('旅游, 뜻 보기').click();
+    await button('목록으로 돌아가기').click();
+    await selectedTab('단어 검색');
+    assert.equal(await globalSearch.inputValue(),'lvyou');
+    assert.equal(await scope('HSK 2급').isChecked(), true);
+    assert.equal(await filters.getByRole('radio',{checked:true}).count(), 1);
+    await row('旅游','미리 보기').waitFor();
+    assert.deepEqual(await state(), beforePreview);
+    if(process.env.SCREENSHOT_DIR) await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'filtered-search-320.png')});
     await nav('홈').click();
 
     // A stale tab may update the batch size, but cannot erase a newer answer.
@@ -368,6 +452,6 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await button('HSK 2 바로가기').waitFor();
     assert.equal((await state()).progress['hsk2-0500'].stage, 'LONG_TERM');
     assert.deepEqual(errors, []);
-    console.log('Browser checks passed: v1 migration, paused session reload, backup download/restore, reset confirmation, invalid import preserves original, whole-list search, single-word retry concealment, unique summary, persistence/reload, pagination, empty search, HSK 6 pronunciation, 4 viewport widths, due-only review, keyboard controls, corrupt storage, write failure/recovery, no uncaught page errors.');
+    console.log('Browser checks passed: v1 migration, paused session reload, home shortcuts and resume, backup download/restore, reset confirmation, invalid import preserves original, bundled font licenses, whole-list search, filtered preview return, single-word retry concealment, unique summary, persistence/reload, pagination, empty search, HSK 6 pronunciation, 4 viewport widths, due-only review, keyboard controls, corrupt storage, write failure/recovery, no uncaught page errors.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => server.close());

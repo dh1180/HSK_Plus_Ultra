@@ -1,20 +1,20 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS } from '../theme';
 import { Icon } from './Icon';
+import { Text } from './Text';
 
 function FailureScreen({ onRetry }: { onRetry: () => void }) {
-  const { width } = useWindowDimensions();
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: width < 365 ? 13 : 20 }]}>
-        <View style={styles.card}>
-          <View style={styles.badge}>
-            <Icon name="alert" size={26} color={COLORS.ink} />
-          </View>
-          <Text accessibilityRole="alert" style={styles.title}>화면을 표시하지 못했습니다.</Text>
-          <Text style={styles.body}>저장된 기록을 지우지 않고 다시 불러옵니다.</Text>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.message}>
+          <Icon name="alert" size={36} color={COLORS.red} />
+          <Text accessibilityRole="alert" textBreakStrategy="balanced" style={styles.title}>
+            화면을 열지 못했습니다
+          </Text>
+          <Text textBreakStrategy="balanced" style={styles.body}>저장된 학습 기록은 그대로 유지됩니다.</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="앱 다시 불러오기"
@@ -22,7 +22,7 @@ function FailureScreen({ onRetry }: { onRetry: () => void }) {
             style={({ pressed }) => [styles.button, pressed && styles.pressed]}
           >
             <Icon name="repeat" size={21} color={COLORS.ink} />
-            <Text style={styles.label}>앱 다시 불러오기</Text>
+            <Text textBreakStrategy="balanced" style={styles.label}>앱 다시 불러오기</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -44,22 +44,15 @@ export class ErrorBoundary extends React.Component<React.PropsWithChildren, { fa
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  content: { flexGrow: 1, justifyContent: 'center', paddingVertical: 20 },
-  card: {
-    width: '100%', maxWidth: 460, alignSelf: 'center', padding: 20, gap: 12, borderRadius: 18,
-    borderWidth: 1, borderColor: COLORS.line, backgroundColor: COLORS.surface,
-  },
-  badge: {
-    width: 50, height: 50, alignSelf: 'center', borderRadius: 16, backgroundColor: COLORS.yellowSoft,
-    alignItems: 'center', justifyContent: 'center', marginBottom: 4,
-  },
-  title: { color: COLORS.ink, textAlign: 'center', fontSize: 20, fontWeight: '800', letterSpacing: -0.45 },
+  content: { flexGrow: 1, justifyContent: 'center', padding: 20 },
+  message: { width: '100%', maxWidth: 400, alignSelf: 'center', alignItems: 'center', gap: 10 },
+  title: { color: COLORS.ink, textAlign: 'center', fontSize: 23, lineHeight: 31, fontWeight: '800', letterSpacing: -0.6, marginTop: 8 },
   body: { color: COLORS.subtext, textAlign: 'center', fontSize: 15, lineHeight: 24 },
   button: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9,
-    paddingHorizontal: 12, paddingVertical: 12, minHeight: 50, borderRadius: 14, marginTop: 8,
+    alignSelf: 'stretch', padding: 12, minHeight: 52, borderRadius: 14, marginTop: 16,
     backgroundColor: COLORS.yellow,
   },
-  label: { flexShrink: 1, textAlign: 'center', fontSize: 16, fontWeight: '800', color: COLORS.ink },
+  label: { flexShrink: 1, textAlign: 'center', fontSize: 16, lineHeight: 23, fontWeight: '800', color: COLORS.ink },
   pressed: { opacity: 0.78 },
 });

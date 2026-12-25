@@ -6,16 +6,49 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
+import { Text } from '../components/Text';
 import * as Speech from 'expo-speech';
 import { ProgressMap, StudyAnswer, VocabularyWord } from '../types';
 import { COLORS, LEVEL_META } from '../theme';
 import { chinese, Icon } from '../components/StudyControls';
 import { needsContext } from '../lib/context';
 import { reviewTimingText, STAGE_LABEL, transitionStage } from '../lib/srs';
+
+// The word button reads the full phrase. The grid is purely decorative.
+function PracticeGrid({ count, size }: { count: number; size: number }) {
+  const span = count * 100;
+  return (
+    <View style={styles.grid} pointerEvents="none" aria-hidden>
+      <Svg width={count * size} height={size} viewBox={`0 0 ${span} 100`}>
+        <Rect x="1" y="1" width={span - 2} height="98" rx="3" fill="none" stroke="#E2CFA8" strokeWidth="1.5" />
+        {Array.from({ length: count }, (_, index) => (
+          <React.Fragment key={index}>
+            {index > 0 && <Path d={`M${index * 100} 1v98`} stroke="#E2CFA8" />}
+            <Path d={`M${50 + index * 100} 1v98 M${index * 100} 50h100`}
+              fill="none" stroke="#E4D4B7" strokeDasharray="4 4" strokeWidth="1.25" />
+          </React.Fragment>
+        ))}
+      </Svg>
+    </View>
+  );
+}
+
+function RecallMark() {
+  return (
+    <View pointerEvents="none" aria-hidden>
+      <Svg width={84} height={63} viewBox="0 0 84 63">
+        <Rect x="11" y="13" width="51" height="39" rx="7" fill="#2C3731" transform="rotate(-12 36 32)" />
+        <Rect x="19" y="14" width="52" height="39" rx="7" fill={COLORS.yellow} transform="rotate(8 45 33)" />
+        <Path d="M41 27c2-7 13-4 11 2-1 4-6 3-6 7m-1 6v.1M68 7l3-5m3 11 6-2" stroke={COLORS.ink}
+          strokeLinecap="round" strokeWidth="3.4" fill="none" />
+      </Svg>
+    </View>
+  );
+}
 
 interface Props {
   word: VocabularyWord;
@@ -123,17 +156,21 @@ export function StudyScreen({
       style={({ pressed }) => [styles.action, value === 'KNOWN' ? styles.primary : styles.again,
         !canAnswer && styles.disabled, pressed && styles.pressed]}>
       <View style={styles.actionRow}>
-        {width / fontScale >= 310 && <Icon name={value === 'RELEARN' ? 'repeat' : 'check'} color={value === 'RELEARN' ? COLORS.danger : COLORS.ink} size={17} />}
+        {width / fontScale >= 310 && <Icon name={value === 'RELEARN' ? 'repeat' : 'check'} color={!canAnswer ? COLORS.subtext : value === 'RELEARN' ? COLORS.danger : COLORS.ink} size={17} />}
         <Text maxFontSizeMultiplier={1.15} numberOfLines={1} adjustsFontSizeToFit
-          style={[styles.actionText, width < 355 && styles.narrow, value === 'RELEARN' && styles.red]}>{text}</Text>
+          style={[styles.actionText, width < 355 && styles.narrow, value === 'RELEARN' && styles.red, !canAnswer && styles.inactive]}>{text}</Text>
       </View>
       <Text maxFontSizeMultiplier={1.13} numberOfLines={1} adjustsFontSizeToFit style={styles.next}>
         {Platform.OS === 'web' && width >= 640 ? key + '  ·  ' : ''}{next}
       </Text>
     </Pressable>
   );
-  const wordSize = Math.min(compact ? 42 : 62,
-    (wide ? Math.min(width, 1060) * 0.39 - 36 : width - 64) / word.word.length / Math.min(fontScale, 1.08));
+  const characters = Array.from(word.word).length;
+  const cellSize = Math.floor(Math.min(
+    compact ? 60 : Math.min(100, (height - 128) * 0.36 - 90),
+    (wide ? Math.min(width, 1060) * 0.39 - 36 : width - 64) / characters,
+  ));
+  const wordSize = Math.max(10, Math.floor(cellSize * 0.74));
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView style={styles.safe} contentContainerStyle={styles.viewport} bounces={false}>
@@ -177,7 +214,7 @@ export function StudyScreen({
           <View testID="study-card-frame" style={[styles.card, wide && styles.wide]}>
             <View style={[styles.prompt, wide ? styles.promptWide : styles.promptTall, compact && !wide && styles.shortPrompt]}>
               <View style={styles.audioRow}>
-                <Text maxFontSizeMultiplier={1.2} style={[styles.stage, { color: accent, backgroundColor: LEVEL_META[word.level].soft }]}>HSK {word.level}</Text>
+                <Text maxFontSizeMultiplier={1.2} style={[styles.stage, { color: accent, backgroundColor: LEVEL_META[word.level].soft }]}>HSK {word.level}급</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel={context ? '중국어 문맥 듣기' : '중국어 단어 듣기'}
                   onPress={() => void speak(context || word.word, 0.78)} style={({ pressed }) => [styles.audio, pressed && styles.pressed]}>
                   <Icon name="speaker" size={18} color={COLORS.success} />
@@ -186,7 +223,13 @@ export function StudyScreen({
               </View>
               <Pressable accessibilityRole={revealed ? 'text' : 'button'} disabled={revealed} style={styles.wordZone} onPress={showMeaning}
                 accessibilityLabel={revealed ? word.word + ', ' + word.meaningKo : word.word + ', 뜻 보기'}>
-                <Text {...chinese} maxFontSizeMultiplier={1.08} style={[styles.word, { fontSize: wordSize }]} adjustsFontSizeToFit numberOfLines={1}>{word.word}</Text>
+                {cellSize >= 36 && <PracticeGrid count={characters} size={cellSize} />}
+                <View style={styles.characters} aria-hidden>
+                  {Array.from(word.word, (char, index) => (
+                    <Text key={index} {...chinese} allowFontScaling={false} numberOfLines={1}
+                      style={[styles.word, { width: cellSize, fontSize: wordSize }]}>{char}</Text>
+                  ))}
+                </View>
               </Pressable>
               {!compact && <Text style={styles.caption} maxFontSizeMultiplier={1.2} numberOfLines={1}>
                 {readOnly ? '기록에 반영되지 않아요' : caption}
@@ -214,7 +257,7 @@ export function StudyScreen({
                         </Pressable>
                       </View>
                       <Text {...chinese} style={styles.exampleZh}>{word.exampleZh.split(word.word).map((part, partIndex) => (
-                        <React.Fragment key={partIndex}>{partIndex > 0 && <Text style={styles.highlight}>{word.word}</Text>}{part}</React.Fragment>
+                        <React.Fragment key={partIndex}>{partIndex > 0 && <Text {...chinese} style={styles.highlight}>{word.word}</Text>}{part}</React.Fragment>
                       ))}</Text>
                       {word.examplePinyin ? <Text style={styles.note}>{word.examplePinyin}</Text> : null}
                       {word.exampleKo ? <Text style={styles.exampleKo}>{word.exampleKo}</Text> : null}
@@ -239,7 +282,8 @@ export function StudyScreen({
                 </ScrollView>
               ) : (
                 <ScrollView style={styles.safe} contentContainerStyle={styles.cover}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={context ? context + ', 뜻과 예문 펼치기' : '뜻과 예문 펼치기'} onPress={showMeaning} style={styles.recall}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={context ? context + ', 뜻과 예문 펼치기' : '뜻과 예문 펼치기'} onPress={showMeaning} style={({ pressed }) => [styles.recall, pressed && styles.pressed]}>
+                    {!context && !compact && height >= 690 && <RecallMark />}
                     {context ? <Text {...chinese} style={styles.context}>{context}</Text>
                       : <Text style={styles.coverTitle}>뜻을 떠올려 보세요</Text>}
                     <View style={styles.hint}>
@@ -274,11 +318,11 @@ const styles = StyleSheet.create({
   closeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   counterWrap: { flex: 1, alignItems: 'center', gap: 5, maxWidth: 620, marginHorizontal: 'auto' },
   counter: { color: COLORS.subtext, fontSize: 14, fontWeight: '700' },
-  track: { height: 4, borderRadius: 4, width: '100%', backgroundColor: COLORS.line, overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: COLORS.success },
+  track: { height: 5, borderRadius: 4, width: '100%', backgroundColor: COLORS.line, overflow: 'hidden' },
+  fill: { height: '100%', backgroundColor: COLORS.ink, borderRadius: 4 },
   card: { flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.line, borderRadius: 24 },
   wide: { flexDirection: 'row' },
-  prompt: { alignItems: 'stretch', backgroundColor: '#FFFAEB', paddingHorizontal: 10 },
+  prompt: { alignItems: 'stretch', backgroundColor: '#FFF9E9', paddingHorizontal: 10 },
   promptWide: { width: '41%' },
   promptTall: { height: '36%', minHeight: 106, maxHeight: 242 },
   shortPrompt: { height: '31%' },
@@ -286,30 +330,32 @@ const styles = StyleSheet.create({
   stage: { fontSize: 13, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 9, overflow: 'hidden' },
   audio: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, gap: 5 },
   audioLabel: { color: COLORS.success, fontWeight: '700', fontSize: 13 },
-  wordZone: { flex: 1, justifyContent: 'center', alignItems: 'stretch' },
+  grid: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center', alignItems: 'center' },
+  wordZone: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  characters: { flexDirection: 'row', alignItems: 'center' },
   word: { color: COLORS.ink, textAlign: 'center', fontWeight: '800' },
-  caption: { color: COLORS.subtext, fontSize: 13, paddingVertical: 10, textAlign: 'center' },
+  caption: { color: COLORS.subtext, fontSize: 13, fontWeight: '600', paddingVertical: 12, textAlign: 'center' },
   detail: { flex: 1, minHeight: 0, minWidth: 0 },
   detailWide: { borderLeftWidth: 1, borderLeftColor: COLORS.line },
   cover: { flexGrow: 1 },
   recall: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 12, gap: 12 },
-  context: { color: COLORS.ink, fontSize: 20, textAlign: 'center' },
-  coverTitle: { color: COLORS.ink, textAlign: 'center', fontSize: 18, fontWeight: '700' },
-  hint: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 24, borderRadius: 15, backgroundColor: COLORS.yellow },
+  context: { color: COLORS.ink, fontSize: 20, lineHeight: 31, textAlign: 'center' },
+  coverTitle: { color: COLORS.ink, textAlign: 'center', fontSize: 19, fontWeight: '800', letterSpacing: -0.55 },
+  hint: { minHeight: 50, minWidth: 150, marginTop: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 24, borderRadius: 15, backgroundColor: COLORS.yellow },
   shortcut: { fontSize: 12, color: COLORS.ink, backgroundColor: COLORS.yellowSoft, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
-  hintText: { fontSize: 14, fontWeight: '700', color: COLORS.ink },
-  reveal: { padding: 18, gap: 6 },
+  hintText: { fontSize: 16, fontWeight: '800', color: COLORS.ink },
+  reveal: { padding: 21, gap: 7 },
   revealCompact: { padding: 12, gap: 4 },
   detailLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 5 },
-  label: { color: COLORS.subtext, fontSize: 12, fontWeight: '600' },
+  label: { color: COLORS.subtext, fontSize: 13, fontWeight: '600' },
   pinyin: { color: COLORS.success, fontSize: 20, fontWeight: '700' },
-  meaning: { color: COLORS.ink, fontSize: 22, fontWeight: '800' },
-  exampleBox: { backgroundColor: '#F1F7F3', paddingHorizontal: 14, paddingBottom: 15, paddingTop: 2, borderRadius: 16, marginTop: 9, gap: 4 },
+  meaning: { color: COLORS.ink, fontSize: 24, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6 },
+  exampleBox: { backgroundColor: '#F2F6F1', paddingHorizontal: 14, paddingBottom: 15, paddingTop: 2, borderRadius: 16, marginTop: 9, gap: 4 },
   smallExample: { paddingHorizontal: 10, paddingBottom: 10, marginTop: 5 },
   exampleZh: { color: COLORS.ink, fontSize: 20, lineHeight: 30 },
   highlight: { fontWeight: '700', color: COLORS.ink, backgroundColor: '#FFE697' },
   exampleKo: { color: COLORS.text, fontSize: 15, lineHeight: 23 },
-  note: { color: COLORS.subtext, fontSize: 13, lineHeight: 20 },
+  note: { color: COLORS.subtext, fontSize: 14, lineHeight: 21 },
   sourceButton: { minHeight: 44, justifyContent: 'center', marginTop: 4 },
   sourceToggle: { maxWidth: '100%', flexDirection: 'row', gap: 8, alignItems: 'center', alignSelf: 'flex-start' },
   link: { color: COLORS.success, textDecorationLine: 'underline' },
@@ -317,7 +363,7 @@ const styles = StyleSheet.create({
   retryLabel: { color: COLORS.success, fontSize: 14, fontWeight: '800' },
   studyNotice: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.yellowSoft, paddingLeft: 12, borderRadius: 12 },
   studyNoticeText: { flex: 1, color: COLORS.text, fontSize: 13 },
-  buttons: { width: '100%', maxWidth: 680, alignSelf: 'center', flexDirection: 'row', paddingVertical: 9, gap: 7 },
+  buttons: { width: '100%', maxWidth: 680, alignSelf: 'center', flexDirection: 'row', paddingVertical: 9, gap: 10 },
   action: { flex: 1, minWidth: 0, height: 58, justifyContent: 'center', alignItems: 'center', borderRadius: 15, gap: 2, borderWidth: 1, borderColor: COLORS.line, backgroundColor: COLORS.surface },
   back: { backgroundColor: COLORS.yellow, borderRadius: 14, marginVertical: 10, height: 52, alignItems: 'center', justifyContent: 'center' },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -327,6 +373,7 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: COLORS.yellow, borderColor: COLORS.yellow },
   again: { backgroundColor: '#FFF9F6', borderColor: '#EACCC2' },
   red: { color: COLORS.danger },
-  disabled: { opacity: 0.7, borderColor: COLORS.line, backgroundColor: '#EFF1ED' },
+  inactive: { color: COLORS.subtext },
+  disabled: { borderColor: COLORS.line, backgroundColor: COLORS.paper },
   pressed: { opacity: 0.75 },
 });
