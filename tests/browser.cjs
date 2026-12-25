@@ -70,9 +70,11 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await page.getByRole('textbox', {name:'단어 검색'}).fill('zuobian');
     await button('左边, zuǒbian, 왼쪽, 학습하기').click();
     assert.equal(await page.getByRole('button', {name:/알고 있음/}).isDisabled(), true);
+    const wordButton = button('左边, 뜻 보기');
+    assert.equal(await wordButton.locator('svg').count(), 0, 'Show only the word without a handwriting grid');
     const prompt = page.getByText('左边', {exact:true}).filter({visible:true}).first();
     const promptTop = (await prompt.boundingBox()).y;
-    await button('左边, 뜻 보기').click();
+    await wordButton.click();
     assert.ok(Math.abs((await prompt.boundingBox()).y - promptTop) < 1);
     await checkVisible('서점은 왼쪽에 있다.');
     const firstKnown = await page.getByRole('button', {name:/알고 있음/}).boundingBox();

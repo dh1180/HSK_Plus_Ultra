@@ -18,25 +18,6 @@ import { chinese, Icon } from '../components/StudyControls';
 import { needsContext } from '../lib/context';
 import { reviewTimingText, STAGE_LABEL, transitionStage } from '../lib/srs';
 
-// The word button reads the full phrase. The grid is purely decorative.
-function PracticeGrid({ count, size }: { count: number; size: number }) {
-  const span = count * 100;
-  return (
-    <View style={styles.grid} pointerEvents="none" aria-hidden>
-      <Svg width={count * size} height={size} viewBox={`0 0 ${span} 100`}>
-        <Rect x="1" y="1" width={span - 2} height="98" rx="3" fill="none" stroke="#E2CFA8" strokeWidth="1.5" />
-        {Array.from({ length: count }, (_, index) => (
-          <React.Fragment key={index}>
-            {index > 0 && <Path d={`M${index * 100} 1v98`} stroke="#E2CFA8" />}
-            <Path d={`M${50 + index * 100} 1v98 M${index * 100} 50h100`}
-              fill="none" stroke="#E4D4B7" strokeDasharray="4 4" strokeWidth="1.25" />
-          </React.Fragment>
-        ))}
-      </Svg>
-    </View>
-  );
-}
-
 function RecallMark() {
   return (
     <View pointerEvents="none" aria-hidden>
@@ -165,12 +146,9 @@ export function StudyScreen({
       </Text>
     </Pressable>
   );
-  const characters = Array.from(word.word).length;
-  const cellSize = Math.floor(Math.min(
-    compact ? 60 : Math.min(100, (height - 128) * 0.36 - 90),
-    (wide ? Math.min(width, 1060) * 0.39 - 36 : width - 64) / characters,
-  ));
-  const wordSize = Math.max(10, Math.floor(cellSize * 0.74));
+  const wordWidth = wide ? Math.min(width, 1060) * 0.39 - 36 : width - 64;
+  const wordHeight = compact ? 60 : Math.min(100, (height - 128) * 0.36 - 90);
+  const wordSize = Math.max(10, Math.floor(Math.min(wordHeight, wordWidth / Array.from(word.word).length) * 0.74));
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView style={styles.safe} contentContainerStyle={styles.viewport} bounces={false}>
@@ -223,13 +201,8 @@ export function StudyScreen({
               </View>
               <Pressable accessibilityRole={revealed ? 'text' : 'button'} disabled={revealed} style={styles.wordZone} onPress={showMeaning}
                 accessibilityLabel={revealed ? word.word + ', ' + word.meaningKo : word.word + ', 뜻 보기'}>
-                {cellSize >= 36 && <PracticeGrid count={characters} size={cellSize} />}
-                <View style={styles.characters} aria-hidden>
-                  {Array.from(word.word, (char, index) => (
-                    <Text key={index} {...chinese} allowFontScaling={false} numberOfLines={1}
-                      style={[styles.word, { width: cellSize, fontSize: wordSize }]}>{char}</Text>
-                  ))}
-                </View>
+                <Text {...chinese} allowFontScaling={false} numberOfLines={1}
+                  style={[styles.word, { fontSize: wordSize }]}>{word.word}</Text>
               </Pressable>
               {!compact && <Text style={styles.caption} maxFontSizeMultiplier={1.2} numberOfLines={1}>
                 {readOnly ? '기록에 반영되지 않아요' : caption}
@@ -330,9 +303,7 @@ const styles = StyleSheet.create({
   stage: { fontSize: 13, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 9, overflow: 'hidden' },
   audio: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, gap: 5 },
   audioLabel: { color: COLORS.success, fontWeight: '700', fontSize: 13 },
-  grid: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center', alignItems: 'center' },
   wordZone: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  characters: { flexDirection: 'row', alignItems: 'center' },
   word: { color: COLORS.ink, textAlign: 'center', fontWeight: '800' },
   caption: { color: COLORS.subtext, fontSize: 13, fontWeight: '600', paddingVertical: 12, textAlign: 'center' },
   detail: { flex: 1, minHeight: 0, minWidth: 0 },
