@@ -99,8 +99,10 @@ const wait = (fn) => new Promise((resolve,reject) => {
     const summary = await page.locator('body').innerText();
     assert.match(summary, /학습한 단어\s*1/);
     assert.match(summary, /다시 학습 응답\s*1/);
-    await wait(async () => Boolean(await page.evaluate(() => localStorage.getItem('hsk-plus-ultra:state:v2'))));
-    let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hsk-plus-ultra:state:v2')).progress);
+    // The previous answer already created this key. Wait for completion
+    // to reach storage before checking the final answer and due date.
+    await wait(async () => (await state())?.session === null);
+    let stored = (await state()).progress;
     assert.equal(stored['hsk1-0001'].stage,'LONG_TERM');
     assert.equal(stored['hsk2-0500'].stage, 'DAY_3');
     assert.equal(stored['hsk2-0500'].seenCount, 2);
