@@ -1,14 +1,57 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { WindowFrame } from './WindowFrame';
 import { COLORS } from '../theme';
+import { Icon } from './Icon';
+import { Text } from './Text';
+
+function FailureScreen({ onRetry }: { onRetry: () => void }) {
+  return (
+    <WindowFrame>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.message}>
+          <Icon name="alert" size={36} color={COLORS.red} />
+          <Text accessibilityRole="alert" textBreakStrategy="balanced" style={styles.title}>
+            화면을 열지 못했습니다
+          </Text>
+          <Text textBreakStrategy="balanced" style={styles.body}>저장된 학습 기록은 그대로 유지됩니다.</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="앱 다시 불러오기"
+            onPress={onRetry}
+            style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+          >
+            <Icon name="repeat" size={21} color={COLORS.ink} />
+            <Text textBreakStrategy="balanced" style={styles.label}>앱 다시 불러오기</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </WindowFrame>
+  );
+}
+
 export class ErrorBoundary extends React.Component<React.PropsWithChildren, { failed: boolean; attempt: number }> {
   state = { failed: false, attempt: 0 };
   static getDerivedStateFromError() { return { failed: true }; }
+
   render() {
-    if (this.state.failed) return <View style={{ flex: 1, padding: 28, justifyContent: 'center', gap: 20, backgroundColor: COLORS.background }}>
-      <Text accessibilityRole="alert" style={{ color: COLORS.text, fontSize: 18 }}>화면을 표시하지 못했습니다. 저장된 기록을 지우지 않고 다시 불러옵니다.</Text>
-      <Pressable accessibilityRole="button" onPress={() => this.setState(s => ({ failed: false, attempt: s.attempt + 1 }))} style={{ padding: 18, borderRadius: 14, backgroundColor: '#FFFFFF' }}><Text>앱 다시 불러오기</Text></Pressable>
-    </View>;
+    if (this.state.failed) {
+      return <FailureScreen onRetry={() => this.setState(s => ({ failed: false, attempt: s.attempt + 1 }))} />;
+    }
     return <React.Fragment key={this.state.attempt}>{this.props.children}</React.Fragment>;
   }
 }
+
+const styles = StyleSheet.create({
+  content: { flexGrow: 1, justifyContent: 'center', padding: 20 },
+  message: { width: '100%', maxWidth: 400, alignSelf: 'center', alignItems: 'center', gap: 10 },
+  title: { color: COLORS.ink, textAlign: 'center', fontSize: 23, lineHeight: 31, fontWeight: '800', letterSpacing: -0.6, marginTop: 8 },
+  body: { color: COLORS.subtext, textAlign: 'center', fontSize: 15, lineHeight: 24 },
+  button: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9,
+    alignSelf: 'stretch', padding: 12, minHeight: 52, borderRadius: 14, marginTop: 16,
+    backgroundColor: COLORS.yellow,
+  },
+  label: { flexShrink: 1, textAlign: 'center', fontSize: 16, lineHeight: 23, fontWeight: '800', color: COLORS.ink },
+  pressed: { opacity: 0.78 },
+});

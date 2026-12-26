@@ -10,11 +10,15 @@ const counts = [300, 200, 500, 1000, 1600, 1800];
 const ids = new Set<string>();
 const metadata = new Map(generated.words.map(word => [word.id, word]));
 const errors: string[] = [];
+const sentenceReadings = new Map<string, { id: string; pinyin: string }>();
 const examplesById = candidates.examples as Record<string, { exampleZh: string; examplePinyin: string; exampleKo: string; source: string }>;
 for (const word of VOCABULARY) {
   const check = (valid: unknown, reason: string) => { if (!valid) errors.push(`${word.id}: ${reason}`); };
   check(!ids.has(word.id), 'duplicate ID'); ids.add(word.id);
-  check(metadata.get(word.id)?.word === word.word, 'metadata word mismatch');
+  const official = metadata.get(word.id);
+  check(official?.word === word.word, 'metadata word mismatch');
+  if (official?.partOfSpeechZh) check(word.partOfSpeech?.trim(), 'missing official part of speech');
+  if (word.partOfSpeech) check(!/\p{Script=Han}/u.test(word.partOfSpeech), 'untranslated part of speech');
   check(word.meaningKo.trim() && /[가-힣]/u.test(word.meaningKo), 'missing Korean meaning');
   check(word.pinyin.trim(), 'missing pinyin');
   if (word.exampleZh) {
@@ -22,6 +26,11 @@ for (const word of VOCABULARY) {
     check(word.examplePinyin?.trim() && word.exampleKo?.trim(), 'incomplete visible example');
     check(!word.exampleZh.includes('我今天学会了') && !word.exampleZh.includes('这个字在这里读作'), 'template is not a usage example');
     check(word.exampleSource, 'visible example lacks attribution');
+    // Ignore spacing and punctuation, but preserve tones when comparing repeated sentences.
+    const pinyin = word.examplePinyin?.normalize('NFC').toLowerCase().replace(/[^\p{L}]/gu, '') ?? '';
+    const prior = sentenceReadings.get(word.exampleZh);
+    if (prior) check(prior.pinyin === pinyin, `same example as ${prior.id} has different pinyin`);
+    else sentenceReadings.set(word.exampleZh, { id: word.id, pinyin });
   }
   if (word.level > 1) check(Boolean(word.exampleZh) === (word.id in overrides), 'unapproved candidate published');
 }
@@ -44,6 +53,9 @@ const report = {
   scope: 'All 5400 runtime entries; structural checks plus targeted AI-assisted editorial corrections. Not a linguistic certification.',
   totalWords: VOCABULARY.length,
   officialMetadataReferences: generated.words.filter(word => word.officialPdfPage && word.officialOrdinal).length,
+  officialPartsOfSpeech: generated.words.filter(word => word.partOfSpeechZh).length,
+  displayedPartsOfSpeech: VOCABULARY.filter(word => word.partOfSpeech).length,
+  distinctVisibleSentences: sentenceReadings.size,
   individuallyReviewedEntries: manifest.reviewedCount,
   learningEligibleWords: VOCABULARY.filter(word => word.meaningStatus !== 'dictionary-draft').length,
   editorialCorrections: Object.keys(overrides).length,

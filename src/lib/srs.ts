@@ -36,7 +36,6 @@ export function transitionStage(stage: ReviewStage, answer: StudyAnswer): Review
   if (answer === 'KNOWN') {
     switch (stage) {
       case 'NEW':
-        // 처음 본 단어를 이미 안다면 21일 검증까지 통과한 것으로 취급.
         return 'LONG_TERM';
       case 'MIN_30':
         return 'DAY_3';

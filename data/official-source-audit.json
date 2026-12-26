@@ -21,6 +21,11 @@
       "official": "副"
     }
   ],
-  "meaningReview": "Separate AI editorial review: HSK 1–3 complete; HSK 4–6 incomplete.",
+  "meaningReview": "AI editorial decisions are tracked separately. Run scripts/check-release.ts to verify current content hashes.",
+  "editorialCoverage": {
+    "source": "data/review/manifest.json",
+    "reviewedEntries": 5400,
+    "totalEntries": 5400
+  },
   "exampleReview": "This official vocabulary table has no per-entry example sentences or Korean translations."
 }

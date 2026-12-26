@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "HSK Plus Ultra",
+    "name": "단어판다",
     "slug": "hsk-plus-ultra",
-    "version": "0.2.0",
+    "version": "0.5.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F6F5F1",
+    "backgroundColor": "#F8F7F2",
     "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": true,
@@ -16,10 +16,10 @@
     },
     "android": {
       "package": "com.dh1180.hskplusultra",
-      "versionCode": 8,
+      "versionCode": 14,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#FFF2B1"
+        "foregroundImage": "./assets/foreground.png",
+        "backgroundColor": "#FFDA50"
       },
       "allowBackup": false,
       "blockedPermissions": [
@@ -36,7 +36,8 @@
       "bundler": "metro"
     },
     "plugins": [
-      "expo-sharing"
+      "expo-sharing",
+      ["expo-splash-screen", { "backgroundColor": "#FFDA50", "image": "./assets/splash.png", "imageWidth": 122 }]
     ]
   }
 }

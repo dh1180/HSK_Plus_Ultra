@@ -64,6 +64,16 @@ def compare(existing, rows):
     return matches, differences
 
 
+def editorial_coverage(words, entries):
+    ids = {word['id'] for word in words}
+    decisions = {entry['id']: entry['decision'] for entry in entries}
+    if len(decisions) != len(entries) or not decisions.keys() <= ids:
+        raise ValueError('Editorial manifest contains duplicate or unknown word IDs')
+    return {'source': 'data/review/manifest.json',
+            'reviewedEntries': sum(decision == 'reviewed' for decision in decisions.values()),
+            'totalEntries': len(ids)}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--pdf', type=Path)
@@ -77,7 +87,8 @@ def main():
     if checksum != EXPECTED_SHA256:
         raise ValueError('Official PDF content changed. Review edition, pagination and permissions before updating the pinned checksum.')
     snapshot_path = ROOT / 'src/data/generated-hsk.json'
-    snapshot = json.loads(snapshot_path.read_text())
+    snapshot = json.loads(snapshot_path.read_text(encoding='utf-8'))
+    manifest = json.loads((ROOT / 'data/review/manifest.json').read_text(encoding='utf-8'))
     matches, differences = compare(snapshot['words'], extract(pdf))
     reference = {'publisher': '中外语言交流合作中心', 'title': 'HSK 考试大纲', 'published': '2025-11',
                  'effective': '2026-07', 'url': SOURCE, 'sha256': checksum,
@@ -91,17 +102,18 @@ def main():
     snapshot['officialSource'] = SOURCE
     previous_report_path = ROOT / 'data/official-source-audit.json'
     if previous_report_path.exists():
-        previous_report = json.loads(previous_report_path.read_text())
+        previous_report = json.loads(previous_report_path.read_text(encoding='utf-8'))
         if previous_report.get('officialReference', {}).get('sha256') == checksum:
             differences = list({entry['id']: entry for entry in previous_report.get('metadataCorrections', []) + differences}.values())
     report = {'officialReference': reference, 'officialEntries': 5400, 'matchedEntries': 5400, 'unmatchedEntries': 0,
               'idsPreserved': True, 'differentOrderCount': sum(int(w['id'].split('-')[1]) != r['ordinal'] for w, r in matches),
               'metadataCorrections': differences,
-              'meaningReview': 'Separate AI editorial review: HSK 1–3 complete; HSK 4–6 incomplete.',
+              'meaningReview': 'AI editorial decisions are tracked separately. Run scripts/check-release.ts to verify current content hashes.',
+              'editorialCoverage': editorial_coverage(snapshot['words'], manifest['entries']),
               'exampleReview': 'This official vocabulary table has no per-entry example sentences or Korean translations.'}
     # All checks happen before either output is replaced.
-    snapshot_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n')
-    (ROOT / 'data/official-source-audit.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    snapshot_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    previous_report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({k: v for k, v in report.items() if k != 'officialReference'}, ensure_ascii=False, indent=2))
 
 

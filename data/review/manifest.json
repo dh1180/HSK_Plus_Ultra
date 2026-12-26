@@ -13576,8 +13576,8 @@
       "id": "hsk3-0849",
       "word": "太阳",
       "pinyin": "tàiyáng",
-      "contentHash": "17737013b860d11497cde82f1ad71a728c7c43e8108007caf7874b3f8e2566b0",
-      "reviewer": "OpenAI assistant",
+      "contentHash": "7f29ee5e1b4f56debcb0d5acbefc637468ec6e8fd77918cf931a5c439126241b",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -16568,8 +16568,8 @@
       "id": "hsk4-1035",
       "word": "表示",
       "pinyin": "biǎoshì",
-      "contentHash": "220d80340e6e0c58e221ece8afb86b25745ab87834348e73f6d5bc5791f6f134",
-      "reviewer": "OpenAI assistant",
+      "contentHash": "ccfd551f9538c19b3a83db5265684c2a04a022f7bef81c0b5ab63eeda87b18c6",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -16904,8 +16904,8 @@
       "id": "hsk4-1056",
       "word": "不满",
       "pinyin": "bùmǎn",
-      "contentHash": "db2c4d18b365b2f2b2a0c8ebefb02e9e5f4b787396ac61cf5f2062c284f51c77",
-      "reviewer": "OpenAI assistant",
+      "contentHash": "2f6c7f9acfe025059c98ac532407072b2a34a91138bf1f39b64ae15f5f582dee",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -17416,8 +17416,8 @@
       "id": "hsk4-1088",
       "word": "出差",
       "pinyin": "chūchāi",
-      "contentHash": "288856b6c03b585ddae9cba3f4c742f5d59848f4a3ac027b6ed9e2eafa40d411",
-      "reviewer": "OpenAI assistant",
+      "contentHash": "d5937537de5173bfb6d8dce7f95988bf5da663aebf7cd1cfbf478db822788534",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -19736,8 +19736,8 @@
       "id": "hsk4-1233",
       "word": "感谢",
       "pinyin": "gǎnxiè",
-      "contentHash": "7251d4f773f55fd46e207eed1344997f257b9e5e0cded73f9b65a65c108e57ba",
-      "reviewer": "OpenAI assistant",
+      "contentHash": "1676c7cb1807978c18127a72d9f9988fded6a84beeeace124f865d1c19ac9069",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -27832,8 +27832,8 @@
       "id": "hsk4-1739",
       "word": "停",
       "pinyin": "tíng",
-      "contentHash": "730c84268b36a8f6f0b65413bea0514ea5790e34adbec98fdc3dfc9f1a7e9f5a",
-      "reviewer": "Codex HSK4 second-half editorial review 2026-11-05",
+      "contentHash": "be2fff4960a63650615a5932a6c657ac742894011acc23c4a5c9ae203ee68786",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -29096,8 +29096,8 @@
       "id": "hsk4-1818",
       "word": "血",
       "pinyin": "xiě",
-      "contentHash": "82252197589217b2fbf2fa0a80ef552855515822dd7ebd07fb689e3ae0aee838",
-      "reviewer": "Codex HSK4 second-half editorial review 2026-11-05",
+      "contentHash": "9b706eac304e5ea594ddf0e840d0958960348e3321b6061d9e2f05ed7807aca3",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -29640,8 +29640,8 @@
       "id": "hsk4-1852",
       "word": "眼镜",
       "pinyin": "yǎnjìng",
-      "contentHash": "f3abcf289c04606ccc943a9d58d95ccc5eef9ae41c37aa858aa3554e59fa9686",
-      "reviewer": "Codex HSK4 second-half editorial review 2026-11-05",
+      "contentHash": "3e771a531ea386b229c6c338295769567bbb1d0eb6bf899b3b6bfb30d2f65167",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -30072,8 +30072,8 @@
       "id": "hsk4-1879",
       "word": "用来",
       "pinyin": "yònglái",
-      "contentHash": "df1320fceddf8221aa153b240e7e92e848034278438ea1bffc7924bb76f01ae7",
-      "reviewer": "Codex HSK4 second-half editorial review 2026-11-05",
+      "contentHash": "b7dbdae3c81c699215bb7ee61157ef010ff632e4f188befb4fdf991fae824610",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -34504,8 +34504,8 @@
       "id": "hsk5-2157",
       "word": "翅膀",
       "pinyin": "chìbǎng",
-      "contentHash": "aecd78f80686b6bd177d94b4b64fdb648a5db00b2fe058f7d3e943645c85be7e",
-      "reviewer": "Codex HSK5 first-500 editorial review 2026-11-05",
+      "contentHash": "e6dffb3f5a0f6f283347cd41112facb4c244a0f486d773310c8ce026eac273d5",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -35384,8 +35384,8 @@
       "id": "hsk5-2212",
       "word": "达成",
       "pinyin": "dáchéng",
-      "contentHash": "07c21ef3bc0e2adbc3846af36d257de14ee50394c434030e545e4b38b82fe8fc",
-      "reviewer": "Codex HSK5 first-500 editorial review 2026-11-05",
+      "contentHash": "f8ce86553459a07716aa7db3b7de23adfa86495e8f784b58b766cba76e78e8e3",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -36664,8 +36664,8 @@
       "id": "hsk5-2292",
       "word": "动手",
       "pinyin": "dòngshǒu",
-      "contentHash": "72c72c4a912fc8af8ee07280da7115355130afbc7d62c02a5828fc708bfc9779",
-      "reviewer": "Codex HSK5 first-500 editorial review 2026-11-05",
+      "contentHash": "7e2c7b5eb8d670cde193fe677dd64e2e84dc800ec700aeb667347b4a800bb062",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -38552,8 +38552,8 @@
       "id": "hsk5-2410",
       "word": "工具",
       "pinyin": "gōngjù",
-      "contentHash": "8446b9574e72279d0c95abd48631c992477033fb0eb88b37de005bd0d4fd4a60",
-      "reviewer": "Codex HSK5 first-500 editorial review 2026-11-05",
+      "contentHash": "b38c2755ccf200a3c191095e4d7722b3f43d6aa15f3efb99a466dc6acaf8180b",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -38584,8 +38584,8 @@
       "id": "hsk5-2412",
       "word": "公平",
       "pinyin": "gōngpíng",
-      "contentHash": "1391bbeb0234bae9bae8ede9c2a48375f85ed88f8c387925b6eeb922dcbf1141",
-      "reviewer": "Codex HSK5 first-500 editorial review 2026-11-05",
+      "contentHash": "0ae580b1c2bba864b6b716d1959a100e9a4c3b8927bcc80d94b6403925f448ec",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -39736,8 +39736,8 @@
       "id": "hsk5-2484",
       "word": "猴子",
       "pinyin": "hóuzi",
-      "contentHash": "70a07a66ce79c16d35633895d85be755ad4c65f10c0798b9d1e83f62f90b64e7",
-      "reviewer": "Codex HSK5 first-500 editorial review 2026-11-05",
+      "contentHash": "7da064d476fd7b9978dc60965f16ce7b6621948b498677645cd0d3536dd0c8cc",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -41928,8 +41928,8 @@
       "id": "hsk5-2621",
       "word": "经典",
       "pinyin": "jīngdiǎn",
-      "contentHash": "b57b5ef87bfc62f2dd84ee0845d2b698e9ca0b38de83f03346f12a2b42c1ac15",
-      "reviewer": "Codex HSK5 second-500 editorial review 2026-11-05",
+      "contentHash": "33e43803f957e0eb568d6be280f759d7950cabb40c4ae7bf8101f4b7dab95f17",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -43513,8 +43513,8 @@
       "id": "hsk5-2720",
       "word": "了不起",
       "pinyin": "liǎobuqǐ",
-      "contentHash": "31ce6c069da78a1227cfa1e8fdb5fb94226276fe4140bd5f606ef5f5c22f8313",
-      "reviewer": "Codex HSK5 second-500 editorial review 2026-11-05",
+      "contentHash": "050a243a34f36143e98dd2583ecf9b030459bd29f1fc451d491200a0ab4a38e9",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -45689,8 +45689,8 @@
       "id": "hsk5-2856",
       "word": "企业",
       "pinyin": "qǐyè",
-      "contentHash": "a12dda1d08e32ea6bd01982f372aeadaa271ee7be87c790916bd002043e61c1a",
-      "reviewer": "Codex HSK5 second-500 editorial review 2026-11-05",
+      "contentHash": "a0ef47ebb9aed2826bc3057456617c6e8e61c686d00764d4c3eed79a4659fa0e",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -50649,7 +50649,7 @@
       "id": "hsk5-3166",
       "word": "拖鞋",
       "pinyin": "tuōxié",
-      "contentHash": "f0fa45ec8ed947b0b4505adb1903c4c02583573bfd7ba60f71175f853e9cfa5d",
+      "contentHash": "13add2fab03a8594313fa0601f3effd099740893f2dc365523e8fb8a2192ef56",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -51849,7 +51849,7 @@
       "id": "hsk5-3241",
       "word": "线路",
       "pinyin": "xiànlù",
-      "contentHash": "fb63e1139b678aa645052b8266528829272e3e221b65d5daaaea5ed5e4772eb6",
+      "contentHash": "05146b84fa9ed10d1669979e74e39d04fddb5e5878798e74ba19d2580540dd5e",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -52937,7 +52937,7 @@
       "id": "hsk5-3309",
       "word": "学分",
       "pinyin": "xuéfēn",
-      "contentHash": "48397e3f0f8805dc346ea97d415cd24fd5123147067fd97f557a9775b9ac07be",
+      "contentHash": "c90206e462386649f723f6a1a32392c740aea339e530aebf00f85983de3ddd49",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -60601,7 +60601,7 @@
       "id": "hsk6-3788",
       "word": "出力",
       "pinyin": "chūlì",
-      "contentHash": "c6fe2594b97b08e5fced32cb8292bf0c1eca1c1264f928abf44f352bafeeeda7",
+      "contentHash": "c2eb0cb2dd3515207bc52920e3740088769f80c65e3c61a4af62b460d3cfb573",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -60745,7 +60745,7 @@
       "id": "hsk6-3797",
       "word": "处罚",
       "pinyin": "chǔfá",
-      "contentHash": "03861c260d3f1a1403f2ed50081e05152db53ff85a8fa7141247359712c4a616",
+      "contentHash": "819f6e85f2f5ca0f6d3cfb8c9fbd09e6d182a0237d4ac6f853f12230572435d3",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -60777,7 +60777,7 @@
       "id": "hsk6-3799",
       "word": "处处",
       "pinyin": "chùchù",
-      "contentHash": "0adac59b8da41b1b150b646facb0a1f664a6c69d9c621d1b639d09c61fbae682",
+      "contentHash": "4f0e70f80928cf6e9c156d68559655203c5c18bb878e7d4b0c8d10cc3736b369",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -61417,7 +61417,7 @@
       "id": "hsk6-3839",
       "word": "打架",
       "pinyin": "dǎjià",
-      "contentHash": "e31cf78a0935f59f70f4504628ede6f07a66207fa934ee195ce7f1f12fa654e6",
+      "contentHash": "abdef5591d1abbf1bcbac17114b4e97297abb12865339796c2cfb8bb96c32e54",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -62025,7 +62025,7 @@
       "id": "hsk6-3878",
       "word": "倒车",
       "pinyin": "dǎochē",
-      "contentHash": "8f147be0c561b4e2ef4d21067824a5970df0b76cfa5a446fb9a230dd41d2a9c4",
+      "contentHash": "faf1c1dd72004c846e743bfedeb5a95636e503ca4529851396ea973345614525",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -63817,7 +63817,7 @@
       "id": "hsk6-3990",
       "word": "愤怒",
       "pinyin": "fènnù",
-      "contentHash": "df6cf507786f3a7a10bcf9e96850a075504e969f2aa90f0d798545181cb5f453",
+      "contentHash": "8e3ad211c335373727253ca1d9d21fb80295bd6ee5c6ebb5db6930e779e65252",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -65321,7 +65321,7 @@
       "id": "hsk6-4084",
       "word": "顾问",
       "pinyin": "gùwèn",
-      "contentHash": "12d61232769e41663df796b8dcb78f2cde72a4ca5f9a8d5feb673ba0ec4635be",
+      "contentHash": "72539f61743eda922aaf9a25997177af199e3f04f51f4418bdb89985d2a0e80b",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -66377,7 +66377,7 @@
       "id": "hsk6-4149",
       "word": "衡量",
       "pinyin": "héngliáng",
-      "contentHash": "65a7bc09a2b37642c2da6d9208e4b500ee149aad8e9cf5a0dd5e79399595acc4",
+      "contentHash": "1a3d84f786d3a973276a7e652ad10ec63d24e72624c326f0a447636fa1f99e1f",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -67161,7 +67161,7 @@
       "id": "hsk6-4198",
       "word": "活跃",
       "pinyin": "huóyuè",
-      "contentHash": "0709c77ed268bc0dc6ae7bcd0d12828350972c49ae5b77d8f558cf0e13fd5a99",
+      "contentHash": "47d0d322fe52ef9063e7ac912ba4c4bab5c12aaad74707f9f197da9efc084e16",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -68937,7 +68937,7 @@
       "id": "hsk6-4309",
       "word": "进化",
       "pinyin": "jìnhuà",
-      "contentHash": "da38d398da59ffebdb82ac4720195353fae9b86088fc987d67c0f6358928475c",
+      "contentHash": "724a853ad5ffee13f8728b88b05f2c5bdf4f48c767bb12bf40ce004c47609230",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -70745,7 +70745,7 @@
       "id": "hsk6-4422",
       "word": "牢",
       "pinyin": "láo",
-      "contentHash": "ff42c1929428301a45b4381d97e2db8f131ab024866ea90cab22e46aaa0cefb4",
+      "contentHash": "21cfbb3cddfd0b88dd8e57c3b4db394814abd6e1b67707438bb24b697622d6d1",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -71609,7 +71609,7 @@
       "id": "hsk6-4476",
       "word": "轮船",
       "pinyin": "lúnchuán",
-      "contentHash": "8678d022118a6c006ed00ccb92eceb8cc071bf297506886218c736b6620a5adb",
+      "contentHash": "f430db13e485c7c20479ee0235d879e89aea0c6e74dae9d6252133987ea6cba9",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -73209,7 +73209,7 @@
       "id": "hsk6-4576",
       "word": "陪同",
       "pinyin": "péitóng",
-      "contentHash": "b2344488e45df442f529e815fdeb17879a9b2a107f3f0c5ceeeb06df4502a079",
+      "contentHash": "98d13ad2786136f0a1c58ea86ddd348e52d7e11c41834566e8c579260010c08b",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -74617,7 +74617,7 @@
       "id": "hsk6-4664",
       "word": "清醒",
       "pinyin": "qīngxǐng",
-      "contentHash": "b50223eb9683b29e46c817a3dbf19d010a8bc1cb121d6eb0a0816d5ffceeef7a",
+      "contentHash": "25e40aaff5fe573e712732ba16b5bda50676738b2bec994a7137dca17cbcbedc",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -78313,7 +78313,7 @@
       "id": "hsk6-4895",
       "word": "田",
       "pinyin": "tián",
-      "contentHash": "b8ae7eca3e9ba2708b03834ec33ac6e06f26640140d20e845ee40d355f2c7252",
+      "contentHash": "de3cb5b9eba1a5f6edbdc656c41776fed061923a76024cf812ad2b5fee633149",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -78441,7 +78441,7 @@
       "id": "hsk6-4903",
       "word": "通道",
       "pinyin": "tōngdào",
-      "contentHash": "88179d95392d2e73dd43732d58a1129e6a1204eb2c3a5cf1c53194a0fc87b716",
+      "contentHash": "05fcfc75538735e5b7264d8404a57119b660edd60481f04ddba52ae68595f591",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -80793,7 +80793,7 @@
       "id": "hsk6-5050",
       "word": "小麦",
       "pinyin": "xiǎomài",
-      "contentHash": "407474dca51a247ea722461b40557316e546c791ecc918c0e4b16d99a8e19195",
+      "contentHash": "e0999e8c9f93b67531ef40c96ecd98ba4c84b62820a2bcfb231f7f359cd0c2b9",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -81433,7 +81433,7 @@
       "id": "hsk6-5090",
       "word": "学位",
       "pinyin": "xuéwèi",
-      "contentHash": "2a092df2979d8bfe1f8ee0e6b4b93197bb7a0ec9a019ecbcf2646bf0ce5e0688",
+      "contentHash": "19b2b4a9e4dbd78eb783b69b26b90508add19439127034e36cdd9ddb4e2305ac",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -83001,7 +83001,7 @@
       "id": "hsk6-5188",
       "word": "影子",
       "pinyin": "yǐngzi",
-      "contentHash": "4591a5f1d6261a329081ceec7cdc635b229f3d76bebb7f3103dc5e16e59eee41",
+      "contentHash": "bae27155de5835868589f6cf918594c6557f0f930ef47785a8f804bde001a4b3",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -83497,7 +83497,7 @@
       "id": "hsk6-5219",
       "word": "园林",
       "pinyin": "yuánlín",
-      "contentHash": "82f9709da30932004488e8ae2959b13095cd252a5a3993e1b5ce74ef38d000c4",
+      "contentHash": "abda77f3d1e81bc4a4d5d4bd63e7736f0b21558cd4f37c38181172dee09ffab2",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -83961,7 +83961,7 @@
       "id": "hsk6-5248",
       "word": "遭到",
       "pinyin": "zāodào",
-      "contentHash": "d4f59bbc9cee23f52c845a68dac9d46a60c774d41ad197a5cc764003b797639a",
+      "contentHash": "ff0a0def16c9d2773645c61352bf6185945e7532caee0e7b71302e0f33cc6185",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -84057,7 +84057,7 @@
       "id": "hsk6-5254",
       "word": "扎",
       "pinyin": "zhā",
-      "contentHash": "442d52633401c1f20e23815c251a264b2ded83832351c2c20842236073ea7eaf",
+      "contentHash": "be7c0c30cca48b9854436ddedb9b2742114d3048394c6a5923d65b83a868c8c1",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -85097,7 +85097,7 @@
       "id": "hsk6-5319",
       "word": "至于",
       "pinyin": "zhìyú",
-      "contentHash": "d2304f7963ed88e90b8fb706eba7ef2a4d6b332579198d9a2ebcfa84c074ea28",
+      "contentHash": "5dbff8f399f6bffc3f678cabd6b3a7ccc1a7a2644747603fb7c283a7365bb195",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
