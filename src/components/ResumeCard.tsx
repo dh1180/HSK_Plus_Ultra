@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { WindowFrame, modalWindow } from './WindowFrame';
 import { COLORS } from '../theme';
 import { chinese, PrimaryAction } from './StudyControls';
 import { Text } from './Text';
@@ -56,21 +56,23 @@ export function ResumeCard({ level, total, remaining, retryCount, nextWord, onRe
       </View>
       <PrimaryAction label={`HSK ${level}급 이어하기`} accessibilityLabel="중단한 학습 이어하기" onPress={onResume} />
       {confirmEnd && (
-        <Modal visible transparent animationType="fade" onRequestClose={cancel}>
-          <SafeAreaView style={styles.scrim}>
-            <ScrollView accessibilityViewIsModal style={styles.dialog} contentContainerStyle={styles.panel}>
-              <Text accessibilityRole="header" style={styles.question}>HSK {level}급 학습을 종료할까요?</Text>
-              <Text style={styles.help}>이미 답한 단어의 기록은 남아요. 남은 {remaining}개는 이어서 볼 수 없어요.</Text>
-              <View style={[styles.actions, tiny && styles.stack]}>
-                <Pressable accessibilityRole="button" onPress={cancel} style={styles.secondary}>
-                  <Text style={styles.cancel}>취소</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="세션 종료 확인" onPress={confirm} style={[styles.secondary, styles.danger]}>
-                  <Text style={styles.confirm}>학습 종료</Text>
-                </Pressable>
-              </View>
-            </ScrollView>
-          </SafeAreaView>
+        <Modal {...modalWindow} visible transparent animationType="fade" onRequestClose={cancel}>
+          <WindowFrame background="rgba(21,23,20,0.5)">
+            <View style={styles.scrim}>
+              <ScrollView accessibilityViewIsModal style={styles.dialog} contentContainerStyle={styles.panel}>
+                <Text accessibilityRole="header" style={styles.question}>HSK {level}급 학습을 종료할까요?</Text>
+                <Text style={styles.help}>이미 답한 단어의 기록은 남아요. 남은 {remaining}개는 이어서 볼 수 없어요.</Text>
+                <View style={[styles.actions, tiny && styles.stack]}>
+                  <Pressable accessibilityRole="button" onPress={cancel} style={styles.secondary}>
+                    <Text style={styles.cancel}>취소</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="세션 종료 확인" onPress={confirm} style={[styles.secondary, styles.danger]}>
+                    <Text style={styles.confirm}>학습 종료</Text>
+                  </Pressable>
+                </View>
+              </ScrollView>
+            </View>
+          </WindowFrame>
         </Modal>
       )}
     </View>
@@ -97,7 +99,7 @@ const styles = StyleSheet.create({
   word: { color: COLORS.ink, fontWeight: '800' },
   track: { height: 6, borderRadius: 6, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.7)' },
   fill: { height: '100%', borderRadius: 6, backgroundColor: COLORS.ink },
-  scrim: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(21,23,20,0.5)', paddingHorizontal: 18 },
+  scrim: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 18 },
   dialog: { flexGrow: 0, width: '100%', maxWidth: 435, maxHeight: '100%', borderRadius: 23, backgroundColor: COLORS.surface },
   panel: { padding: 22, gap: 14 },
   question: { fontSize: 22, fontWeight: '800', color: COLORS.ink },

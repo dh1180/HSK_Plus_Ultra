@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { WindowFrame } from './src/components/WindowFrame';
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { Text, fonts } from './src/components/Text';
@@ -36,7 +37,7 @@ function approvedSessions(data: AppData) {
 if (Platform.OS !== 'web') void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function App() {
-  return <SafeAreaProvider><StatusBar barStyle="dark-content" /><ErrorBoundary><StudyApp /></ErrorBoundary></SafeAreaProvider>;
+  return <SafeAreaProvider initialMetrics={initialWindowMetrics}><StatusBar barStyle="dark-content" /><ErrorBoundary><StudyApp /></ErrorBoundary></SafeAreaProvider>;
 }
 
 // Keep the list's state and scroll position during study. Skip reconciling
@@ -209,8 +210,8 @@ function StudyApp() {
   if (!canDisplay) return <View style={styles.loading}>
     <ActivityIndicator color={COLORS.ink} accessibilityLabel="학습 기록 불러오는 중" />
   </View>;
-  if (mode === 'SETTINGS') return <SettingsScreen data={data} recovery={!ready} onBack={leave} onReplace={replace} onReset={reset} />;
-  if (!ready) return <SafeAreaView style={styles.app}>
+  if (mode === 'SETTINGS') return <WindowFrame><SettingsScreen data={data} recovery={!ready} onBack={leave} onReplace={replace} onReset={reset} /></WindowFrame>;
+  if (!ready) return <WindowFrame>
     <ScrollView contentContainerStyle={styles.loading}>
       <Icon name="alert" color={COLORS.red} size={38} />
       <Text accessibilityRole="alert" style={styles.message}>학습 기록을 불러오지 못했습니다. 기존 기록은 보존됩니다.</Text>
@@ -221,7 +222,7 @@ function StudyApp() {
         <Text style={styles.action}>기록 복구 및 백업</Text>
       </Pressable>
     </ScrollView>
-  </SafeAreaView>;
+  </WindowFrame>;
 
   // Keep the originating screen mounted through the cards and completion screen.
   const home = mode === 'HOME' || (mode !== 'LEVEL' && cardOrigin === 'HOME');
@@ -230,7 +231,7 @@ function StudyApp() {
     total={s.originalIds.length} remaining={s.remainingIds.length} retryCount={s.retryIds.length}
     onResume={() => resume(s.level)} onEnd={() => persist(endStudySession(current.current, s.level))} />;
   const word = mode === 'PREVIEW' ? preview : s && byId.get(s.remainingIds[0]!);
-  return <View style={styles.app}>
+  return <WindowFrame cover={mode === 'HOME' && tab === 'home'} tabs={mode === 'HOME'}>
     {home ? <Origin active={mode === 'HOME'}>
       <HomeScreen data={data} resumeCard={resumeCard} onSelectLevel={chooseLevel}
         onStart={level => start(level)} onReview={level => start(level, true)}
@@ -248,15 +249,15 @@ function StudyApp() {
       isRetry={mode === 'STUDY' && !!s?.retryIds.includes(word.id)} readOnly={mode === 'PREVIEW'} onAnswer={answer} onClose={leave}
       onRetrySave={saveError ? () => persist(current.current) : undefined} />}
     {mode === 'SUMMARY' && <SummaryScreen result={result} completedIds={completedIds} progress={data.progress} onDone={leave} />}
-    {(saveError || conflict) && mode !== 'STUDY' && mode !== 'PREVIEW' && <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.notice}>
+    {(saveError || conflict) && mode !== 'STUDY' && mode !== 'PREVIEW' && <View style={styles.notice}>
       <Text accessibilityRole="alert" style={styles.warning}>{saveError
         ? '저장하지 못했어요. 앱을 닫기 전에 다시 저장해 주세요.'
         : '다른 탭의 최신 기록을 불러왔어요. 마지막 동작을 다시 시도해 주세요.'}</Text>
       <Pressable accessibilityRole="button" style={styles.button} onPress={() => saveError ? persist(current.current) : setConflict(false)}>
         <Text style={styles.action}>{saveError ? '다시 저장' : '확인'}</Text>
       </Pressable>
-    </SafeAreaView>}
-  </View>;
+    </View>}
+  </WindowFrame>;
 }
 
 const styles = StyleSheet.create({

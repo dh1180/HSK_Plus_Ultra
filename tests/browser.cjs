@@ -43,6 +43,7 @@ const wait = (fn) => new Promise((resolve,reject) => {
     // A real v1 user retains history through the v2 migration.
     await page.evaluate(() => localStorage.setItem('hsk-plus-ultra:progress:v1',JSON.stringify({'hsk1-0001':{stage:'LONG_TERM',nextReviewAt:null,lastReviewedAt:'2026-09-19T12:00:00.000Z',seenCount:1,knownCount:1,relearnCount:0}})));
     await page.reload();
+    await checkVisible('단어판다');
     await button('HSK 2 바로가기').click();
     const heading = page.getByText('HSK 2 단어', {exact:true});
     const top = (await heading.boundingBox()).y;
@@ -295,11 +296,15 @@ const wait = (fn) => new Promise((resolve,reject) => {
     assert.equal(await page.getByRole('textbox',{name:'단어 검색'}).inputValue(), '爱好');
     await button('급수 선택으로 돌아가기').click();
     await button('설정 · 기록 백업').click();
-    const privacy = button('개인정보 안내');
+    const privacy = button('개인정보처리방침');
     await privacy.click();
     await checkVisible('기기에 저장하는 정보');
+    await button('개인정보처리방침 전문 보기').waitFor({state:'visible'});
     await privacy.click();
     await page.getByText('기기에 저장하는 정보',{exact:true}).waitFor({state:'hidden'});
+    await button('MD테크 고객지원').click();
+    await button('mdtech26@naver.com').waitFor({state:'visible'});
+    await button('MD테크 고객지원').click();
     const backupButton = button('기록 백업 내보내기');
     const backupTop = (await backupButton.boundingBox()).y;
     const downloadPromise = page.waitForEvent('download');
@@ -308,6 +313,8 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await checkVisible('백업 저장 화면을 열었습니다. 선택한 위치에 저장되었는지 확인해 주세요.');
     assert.ok(Math.abs((await backupButton.boundingBox()).y - backupTop) < 1);
     const backup = await fs.readFile(await download.path(),'utf8');
+    assert.equal(download.suggestedFilename(), '단어판다-학습기록.json');
+    assert.equal(JSON.parse(backup).app, '단어판다');
     assert.equal(JSON.parse(backup).data.progress['hsk2-0302'].stage,'LONG_TERM');
     await button('학습 기록 초기화').click();
     await button('취소').click();
@@ -324,7 +331,7 @@ const wait = (fn) => new Promise((resolve,reject) => {
     const invalidPicker = page.waitForEvent('filechooser');
     await button('백업 파일 불러오기').click();
     await (await invalidPicker).setFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
-    await checkVisible('HSK Plus Ultra 백업 파일이 아닙니다.');
+    await checkVisible('단어판다 백업 파일이 아닙니다.');
     assert.equal(await page.evaluate(() => localStorage.getItem('hsk-plus-ultra:state:v2')),beforeInvalid);
     await page.setViewportSize({width:320,height:568});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),true);
@@ -344,7 +351,7 @@ const wait = (fn) => new Promise((resolve,reject) => {
     await checkVisible(licenses.pretendard);
     await closeLicense.click();
     await closeLicense.waitFor({state:'hidden'});
-    await checkVisible('HSK Plus Ultra 백업 파일이 아닙니다.');
+    await checkVisible('단어판다 백업 파일이 아닙니다.');
     assert.equal(await page.evaluate(() => localStorage.getItem('hsk-plus-ultra:state:v2')),beforeInvalid);
     await page.reload();
     stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hsk-plus-ultra:state:v2')).progress);

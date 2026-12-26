@@ -1,6 +1,5 @@
 import React from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../components/Text';
 import { Icon, PrimaryAction, useStudyClock } from '../components/StudyControls';
 import { StudyPanda } from '../components/StudyPanda';
@@ -42,7 +41,7 @@ export function SummaryScreen({ result, completedIds, progress, onDone }: Props)
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <View style={styles.safe}>
       <ScrollView contentContainerStyle={[styles.page, compact ? styles.compact : { paddingTop: inset }]}>
         <View style={styles.header}>
           <StudyPanda size={compact ? 88 : 152} finished />
@@ -71,7 +70,7 @@ export function SummaryScreen({ result, completedIds, progress, onDone }: Props)
         </View>
         <PrimaryAction paper label="돌아가기" onPress={onDone} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

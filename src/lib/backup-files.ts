@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 const MAX_BYTES = 5_000_000;
-export async function exportFile(text: string, name = 'hsk-plus-ultra-backup.json') {
+export async function exportFile(text: string, name = '단어판다-학습기록.json') {
   if (Platform.OS === 'web') {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = name; a.click();

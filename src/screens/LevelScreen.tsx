@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { LevelBook } from '../components/LevelBook';
 import { Text } from '../components/Text';
 import { Icon, PrimaryAction, Tabs, useStudyClock } from '../components/StudyControls';
@@ -75,7 +74,7 @@ export function LevelScreen({
   ].filter(Boolean).join(' · ');
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <View style={styles.safe}>
       <ScrollView ref={scrollRef} contentContainerStyle={[styles.page, (compact || width < 365) && styles.smallPage]} keyboardShouldPersistTaps="handled">
         <View style={[styles.nav, compact && styles.shortNav]}>
           <Pressable accessibilityRole="button" accessibilityLabel="급수 선택으로 돌아가기" onPress={onBack}
@@ -174,7 +173,7 @@ export function LevelScreen({
           </Text>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

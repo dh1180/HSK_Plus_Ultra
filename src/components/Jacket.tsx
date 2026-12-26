@@ -1,17 +1,18 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import appConfig from '../../app.json';
 import { COLORS } from '../theme';
 import { Text } from './Text';
 import { chinese } from './StudyControls';
 
-export function Wordmark({ small }: { small: boolean }) {
+export function Wordmark() {
   return (
-    <View style={styles.brand} accessibilityRole="header" accessibilityLabel="HSK Plus Ultra" accessible>
+    <View style={styles.brand} accessibilityRole="header" accessibilityLabel={appConfig.expo.name} accessible>
       <View style={styles.seal} aria-hidden>
         <Text {...chinese} allowFontScaling={false} style={styles.character}>汉</Text>
       </View>
-      <Text allowFontScaling={false} style={styles.wordmark}>{small ? 'HSK' : 'HSK Plus Ultra'}</Text>
+      <Text allowFontScaling={false} style={styles.wordmark}>{appConfig.expo.name}</Text>
     </View>
   );
 }
@@ -34,6 +35,6 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1 },
   seal: { width: 32, height: 32, backgroundColor: '#C93821', borderRadius: 9, justifyContent: 'center', alignItems: 'center', transform: [{ rotate: '-5deg' }] },
   character: { fontWeight: '700', fontSize: 21, color: '#FFF9E3', lineHeight: 29 },
-  wordmark: { color: COLORS.ink, fontSize: 22, fontWeight: '800', letterSpacing: -1.05 },
+  wordmark: { color: COLORS.ink, fontSize: 24, fontWeight: '800', letterSpacing: -1.05 },
   landscape: { position: 'absolute', height: 175, bottom: 0, width: '100%' },
 });

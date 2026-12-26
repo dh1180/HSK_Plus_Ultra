@@ -17416,8 +17416,8 @@
       "id": "hsk4-1088",
       "word": "出差",
       "pinyin": "chūchāi",
-      "contentHash": "288856b6c03b585ddae9cba3f4c742f5d59848f4a3ac027b6ed9e2eafa40d411",
-      "reviewer": "OpenAI assistant",
+      "contentHash": "d5937537de5173bfb6d8dce7f95988bf5da663aebf7cd1cfbf478db822788534",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -34504,8 +34504,8 @@
       "id": "hsk5-2157",
       "word": "翅膀",
       "pinyin": "chìbǎng",
-      "contentHash": "aecd78f80686b6bd177d94b4b64fdb648a5db00b2fe058f7d3e943645c85be7e",
-      "reviewer": "Codex HSK5 first-500 editorial review 2026-11-05",
+      "contentHash": "e6dffb3f5a0f6f283347cd41112facb4c244a0f486d773310c8ce026eac273d5",
+      "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
         "definition",
@@ -63817,7 +63817,7 @@
       "id": "hsk6-3990",
       "word": "愤怒",
       "pinyin": "fènnù",
-      "contentHash": "df6cf507786f3a7a10bcf9e96850a075504e969f2aa90f0d798545181cb5f453",
+      "contentHash": "8e3ad211c335373727253ca1d9d21fb80295bd6ee5c6ebb5db6930e779e65252",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [
@@ -71609,7 +71609,7 @@
       "id": "hsk6-4476",
       "word": "轮船",
       "pinyin": "lúnchuán",
-      "contentHash": "8678d022118a6c006ed00ccb92eceb8cc071bf297506886218c736b6620a5adb",
+      "contentHash": "f430db13e485c7c20479ee0235d879e89aea0c6e74dae9d6252133987ea6cba9",
       "reviewer": "Codex",
       "reviewType": "AI editorial",
       "checks": [

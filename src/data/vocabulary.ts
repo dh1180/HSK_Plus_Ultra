@@ -183,7 +183,7 @@ const generatedUpperVocabulary: VocabularyWord[] = (generatedHsk.words as Genera
       examplePinyin: correction?.examplePinyin,
       exampleKo: correction?.exampleKo,
       exampleStatus: correction ? 'editorial' : 'pending',
-      exampleSource: correction ? (correction.source === 'no7z/hsk-sentences-audio' ? `no7z/hsk-sentences-audio · ${correction.sourceId} · CC BY-SA 4.0 · 한국어 번역·병음 AI 교정` : 'HSK Plus Ultra 자체 작성 · AI 교정') : undefined,
+      exampleSource: correction ? (correction.source === 'no7z/hsk-sentences-audio' ? `no7z/hsk-sentences-audio · ${correction.sourceId} · CC BY-SA 4.0 · 한국어 번역·병음 AI 교정` : '단어판다 자체 작성 · AI 교정') : undefined,
     };
   });
 
@@ -198,7 +198,7 @@ export const HSK1_VOCABULARY: VocabularyWord[] = [
   partOfSpeech: formatPartOfSpeech(officialById.get(word.id)!.partOfSpeechZh),
   meaningStatus: 'project-authored',
   exampleStatus: 'project-authored',
-  exampleSource: 'HSK Plus Ultra 자체 작성',
+  exampleSource: '단어판다 자체 작성',
 }));
 
 export const VOCABULARY: VocabularyWord[] = [

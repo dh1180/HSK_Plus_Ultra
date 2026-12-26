@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "HSK Plus Ultra",
+    "name": "단어판다",
     "slug": "hsk-plus-ultra",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F8F7F2",
@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "com.dh1180.hskplusultra",
-      "versionCode": 13,
+      "versionCode": 14,
       "adaptiveIcon": {
         "foregroundImage": "./assets/foreground.png",
         "backgroundColor": "#FFDA50"

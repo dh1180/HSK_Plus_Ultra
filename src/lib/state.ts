@@ -1,3 +1,4 @@
+import appConfig from '../../app.json';
 import { HskLevel, ProgressMap, StudyAnswer, StudySessionResult } from '../types';
 import { applyAnswer, recordSessionRetryAnswer } from './srs';
 import { parseProgress, validDate } from './progress';
@@ -150,11 +151,11 @@ export function answerStudy(data: AppData, answer: StudyAnswer, now = new Date()
   return { data: remainingIds.length ? { ...next, session: { ...s, remainingIds, retryIds, answeredIds, result } } : endStudySession(next, s.level), result };
 }
 export function serializeBackup(data: AppData, now = new Date()): string {
-  return JSON.stringify({ app: 'HSK Plus Ultra', formatVersion: 1, exportedAt: now.toISOString(), data: parseAppData(JSON.stringify(data)) }, null, 2);
+  return JSON.stringify({ app: appConfig.expo.name, formatVersion: 1, exportedAt: now.toISOString(), data: parseAppData(JSON.stringify(data)) }, null, 2);
 }
 export function parseBackup(raw: string): AppData {
   if (raw.length > 5_000_000) throw new Error('파일 크기는 5MB 이하여야 합니다.');
   const x: unknown = JSON.parse(raw);
-  if (!record(x) || x.app !== 'HSK Plus Ultra' || x.formatVersion !== 1 || !validDate(x.exportedAt)) throw new Error('HSK Plus Ultra 백업 파일이 아닙니다.');
+  if (!record(x) || (x.app !== appConfig.expo.name && x.app !== 'HSK Plus Ultra') || x.formatVersion !== 1 || !validDate(x.exportedAt)) throw new Error('단어판다 백업 파일이 아닙니다.');
   return parseAppData(JSON.stringify(x.data));
 }

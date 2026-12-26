@@ -54,7 +54,9 @@ jobs:
         run: npm ci
 
       - name: Verify pinned content and application
-        run: npm run check
+        run: |
+          npm run check
+          node --import tsx scripts/check-release.ts
 
       - name: Restore app icon
         run: npm run restore:icon
@@ -77,16 +79,46 @@ jobs:
           path.write_text(content.replace(marker, "ext.ndkVersion = '27.3.13750724'\n" + marker))
           PYTHON
 
-      - name: Build QA APK (not a store signing key)
+      - name: Build unsigned release packages and sign only the QA APK
         working-directory: android
+        shell: bash
         run: |
+          # Expo's generated release build normally uses the debug key. Only
+          # override it here, on the ephemeral runner. EAS signs independently.
+          printf '\nandroid.buildTypes.release.signingConfig = null\n' >> app/build.gradle
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew :app:assembleRelease :app:bundleRelease
+
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d \
+            -name '[0-9]*' ! -name '*-*' | sort -V | tail -1)
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$tools/zipalign" -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk \
+            "$RUNNER_TEMP/qa-aligned.apk"
+          # This is Expo's bundled, public test keystore, as in previous QA builds.
+          "$tools/apksigner" sign --ks app/debug.keystore --ks-key-alias androiddebugkey \
+            --ks-pass pass:android --key-pass pass:android --out "$apk" "$RUNNER_TEMP/qa-aligned.apk"
+          "$tools/apksigner" verify --print-certs "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/qa-badging.txt"
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
           name: HSK-Plus-Ultra-QA-APK
           path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Verify release identity, permissions and unsigned Play bundle
+        run: |
+          python3 scripts/check-android-artifacts.py "$RUNNER_TEMP/qa-badging.txt" \
+            android/app/build/outputs/bundle/release/*.aab
+          cp android/app/build/outputs/bundle/release/*.aab DaneoPanda-unsigned.aab
+
+      - name: Upload unsigned bundle (requires owner upload key before submission)
+        uses: actions/upload-artifact@v7
+        with:
+          name: DaneoPanda-UNSIGNED-AAB
+          path: DaneoPanda-unsigned.aab
           if-no-files-found: error
           retention-days: 14

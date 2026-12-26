@@ -1,0 +1,46 @@
+{
+  "reviewedCount": 4,
+  "reviewType": "AI editorial",
+  "entries": [
+    {
+      "id": "hsk4-1088",
+      "word": "出差",
+      "originalMeaningKo": "출장",
+      "originalExampleZh": "他频繁地出差。",
+      "originalExampleKo": "그는 정말 화가 났어요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "d5937537de5173bfb6d8dce7f95988bf5da663aebf7cd1cfbf478db822788534"
+    },
+    {
+      "id": "hsk5-2157",
+      "word": "翅膀",
+      "originalMeaningKo": "날개",
+      "originalExampleZh": "这只燕子的翅膀受伤了。",
+      "originalExampleKo": "이 제비의 날개가 다쳤다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "e6dffb3f5a0f6f283347cd41112facb4c244a0f486d773310c8ce026eac273d5"
+    },
+    {
+      "id": "hsk6-3990",
+      "word": "愤怒",
+      "originalMeaningKo": "분노",
+      "originalExampleZh": "他愤怒地走了。",
+      "originalExampleKo": "그는 이상하게 굴었어요.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "8e3ad211c335373727253ca1d9d21fb80295bd6ee5c6ebb5db6930e779e65252"
+    },
+    {
+      "id": "hsk6-4476",
+      "word": "轮船",
+      "originalMeaningKo": "기선",
+      "originalExampleZh": "轮船在海上慢慢地开。",
+      "originalExampleKo": "바다 위에는 작은 바위가 자라고 있습니다.",
+      "sentenceReplaced": false,
+      "pinyinCorrected": true,
+      "contentHash": "f430db13e485c7c20479ee0235d879e89aea0c6e74dae9d6252133987ea6cba9"
+    }
+  ]
+}

@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../components/Text';
 import { Foothills, Wordmark } from '../components/Jacket';
 import { StudyPanda } from '../components/StudyPanda';
@@ -82,7 +81,7 @@ export function HomeScreen({
     else onTabChange('search');
   };
   const nav = (
-    <SafeAreaView edges={['bottom']} style={styles.nav}>
+    <View style={styles.nav}>
       <View style={styles.navContent}>
         <Tabs<HomeTab> navigation label="메인 메뉴" selected={tab} onChange={onTabChange} items={[
           { id: 'home', label: '홈', icon: 'home' },
@@ -90,14 +89,14 @@ export function HomeScreen({
           { id: 'stats', label: '학습 현황', icon: 'stats' },
         ]} />
       </View>
-    </SafeAreaView>
+    </View>
   );
 
   const main = tab === 'home';
   const gutter = width < 360 ? 16 : tablet ? 32 : 22;
   const header = (
     <View style={[styles.header, narrow && styles.tightHeader]}>
-      {main ? <Wordmark small={width < 265} /> : (
+      {main ? <Wordmark /> : (
         <Text accessibilityRole="header" style={styles.heading}>{tab === 'search' ? '단어 검색' : '학습 현황'}</Text>
       )}
       <Pressable accessibilityRole="button" accessibilityLabel="설정 · 기록 백업" onPress={onSettings}
@@ -130,7 +129,7 @@ export function HomeScreen({
   );
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, main && styles.top]}>
+    <View style={styles.safe}>
       <ScrollView key={tab} style={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {main ? (
           <View style={styles.cover}>
@@ -196,13 +195,12 @@ export function HomeScreen({
         {short && nav}
       </ScrollView>
       {!short && nav}
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
-  top: { backgroundColor: COLORS.yellow },
   scroll: { flex: 1, backgroundColor: COLORS.background },
   page: { width: '100%', maxWidth: 880, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 68, gap: 10 },

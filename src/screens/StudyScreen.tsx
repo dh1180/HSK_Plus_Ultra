@@ -1,4 +1,3 @@
-import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Linking,
@@ -150,7 +149,7 @@ export function StudyScreen({
   const wordHeight = compact ? 60 : Math.min(100, (height - 128) * 0.36 - 90);
   const wordSize = Math.max(10, Math.floor(Math.min(wordHeight, wordWidth / Array.from(word.word).length) * 0.74));
   return (
-    <SafeAreaView style={styles.safe}>
+    <View style={styles.safe}>
       <ScrollView style={styles.safe} contentContainerStyle={styles.viewport} bounces={false}>
         <View style={[styles.shell, { minHeight: wide ? 252 : compact ? 350 : 434 }]}>
           <View style={styles.topBar}>
@@ -279,7 +278,7 @@ export function StudyScreen({
           </View>}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

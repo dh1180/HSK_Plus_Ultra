@@ -1,13 +1,13 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { WindowFrame } from './WindowFrame';
 import { COLORS } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
 function FailureScreen({ onRetry }: { onRetry: () => void }) {
   return (
-    <SafeAreaView style={styles.safe}>
+    <WindowFrame>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.message}>
           <Icon name="alert" size={36} color={COLORS.red} />
@@ -26,7 +26,7 @@ function FailureScreen({ onRetry }: { onRetry: () => void }) {
           </Pressable>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </WindowFrame>
   );
 }
 
@@ -43,7 +43,6 @@ export class ErrorBoundary extends React.Component<React.PropsWithChildren, { fa
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.background },
   content: { flexGrow: 1, justifyContent: 'center', padding: 20 },
   message: { width: '100%', maxWidth: 400, alignSelf: 'center', alignItems: 'center', gap: 10 },
   title: { color: COLORS.ink, textAlign: 'center', fontSize: 23, lineHeight: 31, fontWeight: '800', letterSpacing: -0.6, marginTop: 8 },

@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { WindowFrame, modalWindow } from '../components/WindowFrame';
 import appConfig from '../../app.json';
 import licenses from '../../assets/fonts/licenses.json';
 import { Icon, type IconName } from '../components/Icon';
@@ -33,7 +33,7 @@ const errorMessages: Record<Task, string> = {
 };
 
 function failureMessage(action: Task, error: unknown) {
-  if (action === 'import' && error instanceof SyntaxError) return 'HSK Plus Ultra 백업 파일이 아닙니다.';
+  if (action === 'import' && error instanceof SyntaxError) return '단어판다 백업 파일이 아닙니다.';
   if (error instanceof Error && error.name === 'QuotaExceededError') {
     return '저장 공간이 부족합니다. 여유 공간을 확보한 뒤 다시 시도해 주세요.';
   }
@@ -53,8 +53,8 @@ const typefaces = [
 function FontLicenses({ onClose }: { onClose: () => void }) {
   const { fontScale } = useWindowDimensions();
   const [selected, setSelected] = useState<typeof typefaces[number]>(typefaces[0]);
-  return <Modal visible onRequestClose={onClose} animationType="fade">
-    <SafeAreaView style={styles.safe}>
+  return <Modal {...modalWindow} visible onRequestClose={onClose} animationType="fade">
+    <WindowFrame>
       <View accessibilityViewIsModal style={styles.licensePage}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.licenseTitle}>글꼴 라이선스</Text>
@@ -82,7 +82,7 @@ function FontLicenses({ onClose }: { onClose: () => void }) {
           <Text selectable lang="en" accessibilityLanguage="en" style={styles.license}>{selected.license}</Text>
         </ScrollView>
       </View>
-    </SafeAreaView>
+    </WindowFrame>
   </Modal>;
 }
 
@@ -92,7 +92,7 @@ interface RowProps {
   disabled: boolean;
   loading?: boolean;
   danger?: boolean;
-  external?: boolean;
+  external?: boolean | 'email';
   onPress?: () => void;
   children?: React.ReactNode;
 }
@@ -105,7 +105,7 @@ function Row({ icon, label, disabled, loading, danger, external, onPress, childr
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint={external ? '외부 브라우저에서 엽니다.' : undefined}
+      accessibilityHint={external === 'email' ? '이메일 앱에서 엽니다.' : external ? '외부 브라우저에서 엽니다.' : undefined}
       accessibilityState={{ disabled, busy: loading, expanded: toggle ? expanded : undefined }}
       aria-expanded={toggle ? expanded : undefined}
       disabled={disabled}
@@ -229,7 +229,7 @@ export function SettingsScreen({ data, recovery, onBack, onReplace, onReset }: P
     return pending === 'reset' ? '학습 기록을 초기화했습니다.' : '백업에서 학습 기록을 불러왔습니다.';
   });
 
-  return <SafeAreaView style={styles.safe}>
+  return <View style={styles.safe}>
     <View style={[styles.content, { paddingHorizontal }]}>
       <View style={styles.header}>
         <Pressable
@@ -266,19 +266,24 @@ export function SettingsScreen({ data, recovery, onBack, onReplace, onReset }: P
             : '기록은 이 기기에 저장됩니다. 앱을 지우거나 기기를 바꾸기 전에 백업해 주세요.'} />
 
         <Text accessibilityRole="header" style={styles.sectionTitle}>안내 및 지원</Text>
-        <Row icon="shield" label="개인정보 안내" disabled={busy}>
+        <Row icon="shield" label="개인정보처리방침" disabled={busy}>
           <Detail heading="계정 없이 이용">
             이름, 이메일, 위치, 연락처를 요청하지 않습니다. 학습 기록은 자체 서버로 전송하지 않으며, 광고·추적·분석 SDK를 사용하지 않습니다.
           </Detail>
           <Detail heading="기기에 저장하는 정보">
-            단어별 학습 단계, 복습 예정 시각, 응답 횟수, 학습량 설정과 진행 중인 학습을 저장합니다. 백업 파일에도 학습 이력이 담기니 안전한 곳에 보관해 주세요.
+            단어별 학습 단계, 복습 예정 시각, 응답 횟수, 학습량 설정과 진행 중인 학습을 저장합니다. 백업 파일은 별도로 암호화하지 않으며 공유 후 임시 파일이 기기에 남을 수 있습니다. 안전한 곳에 보관해 주세요.
           </Detail>
           <Detail heading="초기화와 백업">
             초기화하면 이전 버전을 포함해 앱 안의 학습 기록이 지워집니다. 따로 내보낸 파일과 운영체제에서 만든 백업은 직접 관리해 주세요.
           </Detail>
           <Detail heading="음성과 외부 링크">
-            발음은 기기의 음성 합성 기능(TTS)으로 재생됩니다. 설정에 따라 인터넷 연결이 필요합니다. 오프라인 음성은 기기 설정에서 내려받으세요. 출처와 문의 링크는 외부 브라우저에서 열립니다.
+            발음은 기기의 음성 합성 기능(TTS)으로 재생됩니다. 엔진 설정에 따라 단어나 예문이 음성 제공자에게 전송될 수 있습니다. 오프라인 음성은 기기 설정에서 내려받으세요. 출처와 문의 게시판은 외부 브라우저에서 열립니다.
           </Detail>
+          <Detail heading="개인정보 문의">
+            MD테크 고객지원 주소는 mdtech26@naver.com입니다. 공개 게시판에 개인정보나 백업 파일을 올리지 마세요.
+          </Detail>
+          <Row icon="shield" label="개인정보처리방침 전문 보기" disabled={busy} external
+            onPress={() => openLink('/blob/a8d791a7594371317098fc17b44c118d101a8a4b/docs/PRIVACY.md')} />
         </Row>
         <View style={styles.divider} />
         <Row icon="book" label="학습 자료와 이용 안내" disabled={busy}>
@@ -301,42 +306,52 @@ export function SettingsScreen({ data, recovery, onBack, onReplace, onReset }: P
         <View style={styles.divider} />
         <Row icon="info" label="글꼴 라이선스" disabled={busy} onPress={() => setShowLicenses(true)} />
         <View style={styles.divider} />
-        <Row icon="help" label="오류 제보 및 문의" disabled={busy} external onPress={() => openLink('/issues')} />
+        <Row icon="help" label="MD테크 고객지원" disabled={busy}>
+          <Detail heading="이메일로 문의하기">
+            오류가 발생한 화면과 상황을 알려 주세요. 학습 기록이나 백업 파일은 보내지 마세요.
+          </Detail>
+          <Row icon="help" label="mdtech26@naver.com" disabled={busy} external="email"
+            onPress={() => void run('link', async () => { await Linking.openURL('mailto:mdtech26@naver.com'); })} />
+        </Row>
+        <View style={styles.divider} />
+        <Row icon="help" label="공개 오류 게시판" disabled={busy} external onPress={() => openLink('/issues')} />
         {feedback?.task === 'link' && <Notice feedback={feedback} />}
-        <Text style={styles.version}>HSK Plus Ultra · 버전 {appConfig.expo.version}</Text>
+        <Text style={styles.version}>{appConfig.expo.name} · 버전 {appConfig.expo.version}</Text>
       </ScrollView>
     </View>
 
     {showLicenses && <FontLicenses onClose={() => setShowLicenses(false)} />}
-    {pending !== null && <Modal transparent visible animationType="fade" onRequestClose={cancel}>
-      <SafeAreaView style={[styles.overlay, { paddingHorizontal }]}>
-        <ScrollView accessibilityViewIsModal style={styles.dialog} contentContainerStyle={styles.dialogContent}>
-          <View style={[styles.badge, resetting ? styles.errorNote : styles.warningBadge]}>
-            <Icon name={resetting ? 'trash' : 'upload'} color={resetting ? COLORS.danger : COLORS.ink} size={24} />
-          </View>
-          <Text accessibilityRole="header" textBreakStrategy="balanced" style={styles.dialogHeading}>
-            {resetting ? '학습 기록을 지울까요?' : '백업으로 교체할까요?'}
-          </Text>
-          {pending !== 'reset' && <Text style={styles.preview}>{summary(pending)}</Text>}
-          <Text style={styles.dialogBody}>
-            {resetting
-              ? '학습 기록과 학습량 설정을 모두 지웁니다. 복원하려면 미리 저장한 백업이 필요합니다.'
-              : '현재 기록이 백업 파일의 내용으로 바뀝니다. 지금 기록을 보관하려면 취소하고 먼저 백업해 주세요.'}
-          </Text>
-          {feedback?.task === 'confirm' && <Notice feedback={feedback} />}
-          <View style={[styles.actions, stack && styles.stack]}>
-            <View style={!stack && styles.flex}>
-              <Action label="취소" variant="cancel" disabled={busy} onPress={cancel} />
+    {pending !== null && <Modal {...modalWindow} transparent visible animationType="fade" onRequestClose={cancel}>
+      <WindowFrame background="rgba(34,38,36,0.5)">
+        <View style={[styles.overlay, { paddingHorizontal }]}>
+          <ScrollView accessibilityViewIsModal style={styles.dialog} contentContainerStyle={styles.dialogContent}>
+            <View style={[styles.badge, resetting ? styles.errorNote : styles.warningBadge]}>
+              <Icon name={resetting ? 'trash' : 'upload'} color={resetting ? COLORS.danger : COLORS.ink} size={24} />
             </View>
-            <View style={!stack && styles.flex}>
-              <Action label={resetting ? '모두 초기화' : '기록 교체'} variant={resetting ? 'danger' : 'primary'}
-                disabled={busy} loading={task === 'confirm'} onPress={confirm} />
+            <Text accessibilityRole="header" textBreakStrategy="balanced" style={styles.dialogHeading}>
+              {resetting ? '학습 기록을 지울까요?' : '백업으로 교체할까요?'}
+            </Text>
+            {pending !== 'reset' && <Text style={styles.preview}>{summary(pending)}</Text>}
+            <Text style={styles.dialogBody}>
+              {resetting
+                ? '학습 기록과 학습량 설정을 모두 지웁니다. 복원하려면 미리 저장한 백업이 필요합니다.'
+                : '현재 기록이 백업 파일의 내용으로 바뀝니다. 지금 기록을 보관하려면 취소하고 먼저 백업해 주세요.'}
+            </Text>
+            {feedback?.task === 'confirm' && <Notice feedback={feedback} />}
+            <View style={[styles.actions, stack && styles.stack]}>
+              <View style={!stack && styles.flex}>
+                <Action label="취소" variant="cancel" disabled={busy} onPress={cancel} />
+              </View>
+              <View style={!stack && styles.flex}>
+                <Action label={resetting ? '모두 초기화' : '기록 교체'} variant={resetting ? 'danger' : 'primary'}
+                  disabled={busy} loading={task === 'confirm'} onPress={confirm} />
+              </View>
             </View>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
+          </ScrollView>
+        </View>
+      </WindowFrame>
     </Modal>}
-  </SafeAreaView>;
+  </View>;
 }
 
 const styles = StyleSheet.create({
@@ -375,7 +390,7 @@ const styles = StyleSheet.create({
   tabLabel: { textAlign: 'center', color: COLORS.ink, fontWeight: '700', fontSize: 15, lineHeight: 21 },
   licenseContent: { paddingVertical: 20, gap: 18 },
   license: { color: COLORS.text, fontSize: 14, lineHeight: 21, letterSpacing: 0 },
-  overlay: { flex: 1, justifyContent: 'center', paddingVertical: 12, backgroundColor: 'rgba(34,38,36,0.5)' },
+  overlay: { flex: 1, justifyContent: 'center', paddingVertical: 12 },
   dialog: { flexGrow: 0, maxHeight: '100%', width: '100%', maxWidth: 460, alignSelf: 'center', borderRadius: 22, backgroundColor: COLORS.surface },
   dialogContent: { padding: 20, gap: 14 },
   dialogHeading: { color: COLORS.ink, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.45 },

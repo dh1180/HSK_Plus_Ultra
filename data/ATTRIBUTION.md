@@ -1,6 +1,6 @@
 # HSK data attribution
 
-HSK Plus Ultra's 5,400 headwords, pinyin, levels and POS have been compared directly against the official **HSK 考试大纲**, published 2025-11 and effective 2026-07, issued by 中外语言交流合作中心.
+단어판다 (formerly HSK Plus Ultra) — 5,400 headwords, pinyin, levels and POS have been compared directly against the official **HSK 考试大纲**, published 2025-11 and effective 2026-07, issued by 中外语言交流合作中心.
 
 - Official PDF: https://hsk.cn-bj.ufileos.com/3.0/%E6%96%B0%E7%89%88HSK%E8%80%83%E8%AF%95%E5%A4%A7%E7%BA%B21219.pdf
 - Vocabulary section: PDF pages 80–214 (printed pages 77–211).
@@ -97,4 +97,14 @@ After importing the earlier batches, replay this pass from the project root.
 
 ```sh
 python scripts/apply-editorial-review.py --input data/review/context-corrections.tsv --pinyin data/review/context-pinyin-corrections.json --expected-count 40 --reviewer Codex --audit data/review/context-review.json
+```
+
+## Particle and classifier readings
+
+The four entries in `review/particle-classifier-review.json` correct sentence pinyin only. [地](https://zdic.net/hans/%E5%9C%B0) links an adverbial modifier to a verb in 频繁地出差, 愤怒地走 and 慢慢地开 and reads *de*. [只](https://zdic.net/hans/%E5%8F%AA) counts a bird in 这只鸟 and reads *zhī*. The original sentences, translations, source IDs and licenses remain unchanged.
+
+Replay this pass after the earlier reviews.
+
+```sh
+python scripts/apply-editorial-review.py --input data/review/particle-classifier-corrections.tsv --pinyin data/review/particle-classifier-pinyin-corrections.json --expected-count 4 --reviewer Codex --audit data/review/particle-classifier-review.json
 ```
